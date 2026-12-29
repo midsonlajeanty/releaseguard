@@ -260,6 +260,7 @@ audits:
     controls:
       - {id: RG-12.C1, title: "Design system and component consistency reviewed on rendered pages", method: agent}
       - {id: RG-12.C2, title: "Responsive layouts verified with screenshots", method: manual}
+      - {id: RG-12.C3, title: "Rendered page follows web best practices (Lighthouse)", method: tool, tools: [lighthouse], active: true}
 
   - id: RG-13
     slug: ux
@@ -275,6 +276,7 @@ audits:
     controls:
       - {id: RG-13.C1, title: "Journeys, states and feedback reviewed heuristically", method: agent}
       - {id: RG-13.C2, title: "Usability validated with real users", method: manual}
+      - {id: RG-13.C3, title: "Rendered page can be found by search engines (Lighthouse SEO)", method: tool, tools: [lighthouse], active: true, applies_when: [web-ui]}
 
   - id: RG-14
     slug: accessibility
