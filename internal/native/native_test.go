@@ -208,3 +208,30 @@ func TestSetupOnlyGoTestFileNeedsNoAssertion(t *testing.T) {
 		t.Fatalf("flagged %v, want only empty_test.go", paths)
 	}
 }
+
+func TestSearchEngineBasicsInPageDocuments(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		"public/index.html":         "<!doctype html>\n<html lang=\"en\">\n<head><meta name=\"robots\" content=\"noindex, nofollow\"></head><body></body></html>\n",
+		"templates/base.html":       "<html lang=\"en\"><head><title>{% block title %}{% endblock %}</title><meta name=\"description\" content=\"x\"><meta name=\"viewport\" content=\"width=device-width\"></head></html>\n",
+		"templates/partial.html":    "<div>no head here</div>\n",
+		"app/layout.tsx":            "export default function L({children}) { return <html><head></head><body>{children}</body></html> }\n",
+		"node_modules/x/index.html": "<html><head></head></html>\n",
+	})
+	got := runAll(t, root, prof)
+	for _, rule := range []string{"rg.seo.noindex", "rg.seo.no-title", "rg.seo.no-meta-description", "rg.seo.no-viewport"} {
+		if len(got[rule]) != 1 || got[rule][0].Path != "public/index.html" || got[rule][0].Line != 3 || got[rule][0].ControlID != "RG-13.C4" {
+			t.Errorf("%s: %+v", rule, got[rule])
+		}
+	}
+	if len(got["rg.seo.no-robots"]) != 1 || len(got["rg.seo.no-sitemap"]) != 1 {
+		t.Errorf("crawler files: %+v %+v", got["rg.seo.no-robots"], got["rg.seo.no-sitemap"])
+	}
+	root, prof = project(t, map[string]string{
+		"public/index.html": "<!doctype html>\n<html lang=\"en\"><head><title>t</title></head></html>\n",
+		"public/robots.txt": "User-agent: *\nSitemap: https://example.invalid/sitemap.xml\n",
+	})
+	got = runAll(t, root, prof)
+	if len(got["rg.seo.no-robots"])+len(got["rg.seo.no-sitemap"]) != 0 {
+		t.Errorf("robots.txt naming a sitemap: %+v %+v", got["rg.seo.no-robots"], got["rg.seo.no-sitemap"])
+	}
+}

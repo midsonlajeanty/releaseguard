@@ -57,6 +57,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 | ReleaseGuard passive HTTP probe | native | tested | Apache-2.0 | active-network-testing | connects only to authorized targets | - | security-headers, cookie-flags, cors, exposed-files |
 | ReleaseGuard integrity heuristics | native | tested | Apache-2.0 | passive | none | - | stubs, placeholders, swallowed-errors, assertion-free-tests, fake-auth |
 | ReleaseGuard observability signals | native | tested | Apache-2.0 | passive | none | - | health-checks, structured-logging, metrics, secrets-in-logs |
+| ReleaseGuard static search engine basics | native | tested | Apache-2.0 | passive | none | - | title, meta-description, viewport, noindex, robots-txt, sitemap |
 | ReleaseGuard supply chain hygiene | native | tested | Apache-2.0 | passive | none | - | lockfiles, pinning, update-tool |
 | Project test suite execution | native | tested | Apache-2.0 | executes-project-code | none | - | test-execution |
 | ReleaseGuard test inventory | native | tested | Apache-2.0 | passive | none | - | test-presence |
@@ -128,6 +129,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 - **ReleaseGuard passive HTTP probe**: GET, HEAD and OPTIONS only; request budget, rate limit and destination pinning enforced by the engine.
 - **ReleaseGuard integrity heuristics**: Heuristic signals of incomplete or simulated implementations. Never asserts authorship.
 - **ReleaseGuard observability signals**: Presence signals only; alerting and incident handling need review.
+- **ReleaseGuard static search engine basics**: Reads the head of each page document (a template with an html element; JSX layouts are left out because frameworks set their metadata in code) and looks for robots.txt and a sitemap file or generator. Signals only: an internal tool may not want to be found. Lighthouse checks the rendered page on an authorized target.
 - **Project test suite execution**: Executes the project's own test command. Requires --allow-exec: the command runs repository code.
 - **ReleaseGuard test inventory**: Counts test files per component; never treats volume as proof of quality.
 - **RuboCop**: Runs only the Lint and Security cops, with settings of ReleaseGuard: the .rubocop.yml and .rubocop files of the project are ignored, as they can load Ruby code. Style is not checked.

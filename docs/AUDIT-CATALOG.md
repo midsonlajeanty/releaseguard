@@ -311,6 +311,7 @@ Navigation, journeys, empty, loading and error states, feedback, confirmation of
 | RG-13.C1 Journeys, states and feedback reviewed heuristically | agent | - | - | - |
 | RG-13.C2 Usability validated with real users | manual | - | - | - |
 | RG-13.C3 Rendered page can be found by search engines (Lighthouse SEO) | tool | lighthouse | web-ui | active, needs authorization |
+| RG-13.C4 Pages declare the basics search engines read (static) | native | rg-seo | web-ui | - |
 
 ## RG-14 Accessibility Audit (`accessibility`)
 
