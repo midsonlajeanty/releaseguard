@@ -50,6 +50,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 | Psalm (project version) | external | tested | MIT | executes-project-code | none | - | php-types |
 | Dependencies resolved without a lockfile (OSV-Scanner) | external | tested | Apache-2.0 | passive | asks the package registries for versions and sends package names and versions to api.osv.dev; skipped offline | - | dependency-vulnerabilities |
 | ReleaseGuard static markup accessibility | native | tested | Apache-2.0 | passive | none | - | img-alt, html-lang, positive-tabindex, click-handlers |
+| ReleaseGuard full axe-core check | native | tested | Apache-2.0 (axe-core: MPL-2.0) | active-network-testing | connects only to authorized targets | - | rendered-accessibility, wcag-2.2 |
 | ReleaseGuard committed executables | native | tested | Apache-2.0 | passive | none | - | committed-binaries |
 | ReleaseGuard configuration checks | native | tested | Apache-2.0 | passive | none | - | env-files, container-defaults |
 | ReleaseGuard coverage report reader | native | tested | Apache-2.0 | passive | none | - | test-coverage |
@@ -61,6 +62,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 | ReleaseGuard supply chain hygiene | native | tested | Apache-2.0 | passive | none | - | lockfiles, pinning, update-tool |
 | Project test suite execution | native | tested | Apache-2.0 | executes-project-code | none | - | test-execution |
 | ReleaseGuard test inventory | native | tested | Apache-2.0 | passive | none | - | test-presence |
+| ReleaseGuard visual comparison | native | tested | Apache-2.0 | active-network-testing | connects only to authorized targets | - | screenshots, visual-regression |
 | RuboCop | external | tested | MIT | passive | none | - | ruby-lint |
 | Ruff | external | tested | MIT | passive | none | - | python-lint |
 | Schemathesis | external | tested | MIT | active-network-testing | connects only to authorized targets | - | api-contract-fuzzing |
@@ -124,6 +126,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 - **Psalm (project version)**: Requires --allow-exec: it runs the Psalm found in the project's vendor folder, with the project's autoloader and Psalm plugins. The project's psalm.xml decides what is reported, and issues accepted in its baseline are not. Statistics are never sent to Shepherd. The version shown is the version of PHP.
 - **Dependencies resolved without a lockfile (OSV-Scanner)**: For npm, Composer and Cargo manifests without a lockfile, resolves the versions a fresh install would pick today in a temporary copy, without scripts, plugins or the project's npm and Cargo settings, and checks them with OSV-Scanner. Nothing is installed. The versions found may differ from the ones deployed.
 - **ReleaseGuard static markup accessibility**: Static template checks only; rendered-page tools (axe-core, Lighthouse) and manual checks cover the rest of WCAG.
+- **ReleaseGuard full axe-core check**: Needs --target, --browser and an installed Chrome or Chromium. Opens each target at a mobile and a desktop width through the same local gate as Lighthouse and runs every rule of axe-core 4.14.1 (bundled, digest checked), including the WCAG 2.2 and best practice rules that Lighthouse leaves out. Automated rules find part of the WCAG failures only; keyboard and screen reader checks stay manual.
 - **ReleaseGuard committed executables**: Reads the first bytes of the files git tracks: programs, libraries, Java and WebAssembly classes. Build wrappers of Gradle and Maven, testdata and fixtures are left out. Needs git.
 - **ReleaseGuard coverage report reader**: Needs --coverage with a report the tests wrote: Cobertura (pytest-cov, coverage.py, PHPUnit), LCOV (Jest, Vitest, c8), JaCoCo XML or a Go cover profile. Reports found in the repository are never read: a committed report proves nothing. Lists the source files that no test runs; the overall figure is shown, not judged.
 - **ReleaseGuard passive HTTP probe**: GET, HEAD and OPTIONS only; request budget, rate limit and destination pinning enforced by the engine.
@@ -132,6 +135,7 @@ Status values: **tested** (adapter implemented and exercised by automated tests 
 - **ReleaseGuard static search engine basics**: Reads the head of each page document (a template with an html element; JSX layouts are left out because frameworks set their metadata in code) and looks for robots.txt and a sitemap file or generator. Signals only: an internal tool may not want to be found. Lighthouse checks the rendered page on an authorized target.
 - **Project test suite execution**: Executes the project's own test command. Requires --allow-exec: the command runs repository code.
 - **ReleaseGuard test inventory**: Counts test files per component; never treats volume as proof of quality.
+- **ReleaseGuard visual comparison**: Needs --target, --browser and an installed Chrome or Chromium. Takes a full page screenshot of each target at a mobile and a desktop width through the same local gate as Lighthouse, with animations stopped, and keeps it in the run (unredacted: avoid pages that show secrets). With --baseline, compares it pixel by pixel with the screenshot of the baseline run and reports a change when more than 0.2% of the pixels differ, with an image of the differences. Without a baseline the control is not executed; the screenshots can serve as the next baseline. Pages taller than 8000 pixels are cut.
 - **RuboCop**: Runs only the Lint and Security cops, with settings of ReleaseGuard: the .rubocop.yml and .rubocop files of the project are ignored, as they can load Ruby code. Style is not checked.
 - **Ruff**: Honors the project's Ruff configuration, which cannot load code.
 - **Schemathesis**: Needs --target and --fuzz-api. Sends generated GET requests and compares the answers with the OpenAPI document. Every request goes through a local gate of ReleaseGuard that refuses other methods and destinations, follows no redirect and stops after 1000 requests. No credentials are sent unless --auth-header-env names a login header. The target must include the base path of the API.

@@ -264,6 +264,7 @@ audits:
       - {id: RG-12.C1, title: "Design system and component consistency reviewed on rendered pages", method: agent}
       - {id: RG-12.C2, title: "Responsive layouts verified with screenshots", method: manual}
       - {id: RG-12.C3, title: "Rendered page follows web best practices (Lighthouse)", method: tool, tools: [lighthouse], active: true}
+      - {id: RG-12.C4, title: "Rendered page compared with the screenshots of the baseline run", method: tool, tools: [rg-visual], active: true}
 
   - id: RG-13
     slug: ux
@@ -297,6 +298,7 @@ audits:
       - {id: RG-14.C1, title: "Static markup accessibility issues", method: native, tools: [rg-a11y]}
       - {id: RG-14.C2, title: "Rendered page checks (axe-core through Lighthouse)", method: tool, tools: [lighthouse], active: true}
       - {id: RG-14.C3, title: "Keyboard and screen reader verification", method: manual}
+      - {id: RG-14.C4, title: "Every axe-core rule on rendered pages, WCAG 2.2 included", method: tool, tools: [rg-axe], active: true}
 
   - id: RG-15
     slug: performance

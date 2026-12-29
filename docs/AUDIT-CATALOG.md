@@ -293,6 +293,7 @@ Visual quality, design system consistency, typography, color, spacing, responsiv
 | RG-12.C1 Design system and component consistency reviewed on rendered pages | agent | - | - | - |
 | RG-12.C2 Responsive layouts verified with screenshots | manual | - | - | - |
 | RG-12.C3 Rendered page follows web best practices (Lighthouse) | tool | lighthouse | - | active, needs authorization |
+| RG-12.C4 Rendered page compared with the screenshots of the baseline run | tool | rg-visual | - | active, needs authorization |
 
 ## RG-13 User Experience Audit (`ux`)
 
@@ -331,6 +332,7 @@ Contrast, keyboard navigation, focus, semantics, ARIA, alternatives and forms. A
 | RG-14.C1 Static markup accessibility issues | native | rg-a11y | - | - |
 | RG-14.C2 Rendered page checks (axe-core through Lighthouse) | tool | lighthouse | - | active, needs authorization |
 | RG-14.C3 Keyboard and screen reader verification | manual | - | - | - |
+| RG-14.C4 Every axe-core rule on rendered pages, WCAG 2.2 included | tool | rg-axe | - | active, needs authorization |
 
 ## RG-15 Performance and Scalability Audit (`performance`)
 
