@@ -64,3 +64,20 @@ func TestProjectStylelintUsesTheProjectSettings(t *testing.T) {
 		t.Fatalf("status %s: %s %+v", out.Status, out.Reason, out.Findings)
 	}
 }
+
+func TestNuHtmlCheckerValidatesWholeDocumentsOnly(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		"web/index.html":      "<!doctype html>\n<html lang=\"en\"><head><title>x</title></head>\n<body><img src=\"a.png\"></body></html>\n",
+		"web/fragment.html":   "<div><span>a component template</div>\n",
+		"web/base.html":       "<!doctype html>\n<html lang=\"en\"><head><title>{{ title }}</title></head><body></body></html>\n",
+		"web/clean.htm":       "<!doctype html>\n<html lang=\"en\"><head><title>ok</title></head><body><p>ok</p></body></html>\n",
+		"node_modules/x.html": "<!doctype html><p></div>\n",
+	})
+	out := runTool(t, "vnu", root, model.NetworkOff)
+	if out.Status != model.ExecOK || len(out.Findings) != 1 || !found(out.Findings, expectation{"vnu.error", "web/index.html", 3}) {
+		t.Fatalf("status %s: %s %+v", out.Status, out.Reason, out.Findings)
+	}
+	if len(out.Unanalyzed) != 1 || out.Unanalyzed[0].Path != "web/base.html" {
+		t.Errorf("unanalyzed %+v", out.Unanalyzed)
+	}
+}
