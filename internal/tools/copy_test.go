@@ -34,7 +34,10 @@ func TestCopyProjectSkipsCachesAndStopsWhenCanceled(t *testing.T) {
 }
 
 func TestVnuJarNeverRunsTheWrapper(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	wrapper := filepath.Join(dir, "vnu-jar.js")
 	for name, content := range map[string]string{"vnu-jar.js": "#!/bin/sh\nexit 1\n", "package.json": `{"name":"other"}`} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o700); err != nil { //nolint:gosec // the wrapper must look executable
@@ -59,5 +62,21 @@ func TestVnuJarNeverRunsTheWrapper(t *testing.T) {
 	}
 	if got, err := vnuJar(wrapper); err != nil || got != jar {
 		t.Fatalf("got %q %v", got, err)
+	}
+	shim := filepath.Join(t.TempDir(), "node_modules", ".bin", "vnu")
+	pkg := filepath.Join(filepath.Dir(filepath.Dir(shim)), "vnu-jar")
+	if err := os.MkdirAll(filepath.Join(pkg, "build", "dist"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{shim: "#!/bin/sh\nexit 1\n", filepath.Join(pkg, "package.json"): `{"name":"vnu-jar"}`, filepath.Join(pkg, "build", "dist", "vnu.jar"): ""} {
+		if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := vnuJar(shim); err != nil || filepath.Base(got) != "vnu.jar" {
+		t.Fatalf("shim in node_modules/.bin: %q %v", got, err)
 	}
 }

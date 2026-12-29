@@ -139,19 +139,22 @@ func vnuJar(binary string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	pkg := filepath.Dir(script)
-	var manifest struct {
-		Name string `json:"name"`
+	// Some package managers and Windows write node_modules/.bin entries as shell shims, not links.
+	for _, pkg := range []string{filepath.Dir(script), filepath.Join(filepath.Dir(script), "..", "vnu-jar")} {
+		var manifest struct {
+			Name string `json:"name"`
+		}
+		data, err := os.ReadFile(filepath.Join(pkg, "package.json")) //nolint:gosec // package directory of the resolved vnu binary
+		if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.Name != "vnu-jar" {
+			continue
+		}
+		jar := filepath.Join(pkg, "build", "dist", "vnu.jar")
+		if fi, err := os.Stat(jar); err != nil || !fi.Mode().IsRegular() {
+			return "", fmt.Errorf("vnu.jar not found next to %s", script)
+		}
+		return filepath.Clean(jar), nil
 	}
-	data, err := os.ReadFile(filepath.Join(pkg, "package.json")) //nolint:gosec // package directory of the resolved vnu binary
-	if err != nil || json.Unmarshal(data, &manifest) != nil || manifest.Name != "vnu-jar" {
-		return "", fmt.Errorf("%s is not the vnu command of the vnu-jar package", binary)
-	}
-	jar := filepath.Join(pkg, "build", "dist", "vnu.jar")
-	if fi, err := os.Stat(jar); err != nil || !fi.Mode().IsRegular() {
-		return "", fmt.Errorf("vnu.jar not found next to %s", script)
-	}
-	return jar, nil
+	return "", fmt.Errorf("%s is not the vnu command of the vnu-jar package", binary)
 }
 
 func readHead(p string) ([]byte, error) {
