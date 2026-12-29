@@ -80,6 +80,7 @@ type Plan struct {
 	Config      *config.Config       `json:"-"`
 	opts        Options
 	registry    *tools.Registry
+	baseline    []tools.BaselineFile
 }
 
 func Registry() *tools.Registry {

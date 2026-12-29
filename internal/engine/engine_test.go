@@ -465,3 +465,31 @@ func TestPrivateModeLeavesOpenSourceControlsOut(t *testing.T) {
 		t.Error("signed releases still matter for a private project")
 	}
 }
+
+func TestAttachmentsAreStoredAndOfferedAsBaseline(t *testing.T) {
+	root := t.TempDir()
+	store := Store{Root: root}
+	runDir, err := store.CreateRun("20260101T000000Z-aaaaaa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := &model.AuditRun{RunID: "20260101T000000Z-aaaaaa"}
+	tool := PlannedTool{ID: "rg-visual"}
+	for _, name := range []string{"../escape.png", "a/b.png", ".hidden", "Mobile.png"} {
+		if _, err := writeAttachment(runDir, run, tool, tools.Attachment{Name: name, Data: []byte("x")}); err == nil {
+			t.Errorf("attachment name %q accepted", name)
+		}
+	}
+	ev, err := writeAttachment(runDir, run, tool, tools.Attachment{Name: "mobile-0123.png", Data: []byte("png")})
+	if err != nil || ev.Path != "evidence/rg-visual/mobile-0123.png" || ev.Kind != "attachment" {
+		t.Fatalf("%+v %v", ev, err)
+	}
+	run.Evidence = []model.Evidence{ev, {Kind: "attachment", Tool: "rg-visual", Path: "evidence/other/x.png"}, {Kind: "tool-output", Tool: "rg-visual", Path: "evidence/rg-visual.out"}}
+	files := baselineFiles(store, run)
+	if len(files) != 1 || files[0].Name != "mobile-0123.png" || files[0].SHA256 != ev.SHA256 {
+		t.Fatalf("baseline files %+v", files)
+	}
+	if data, err := os.ReadFile(files[0].Path); err != nil || string(data) != "png" {
+		t.Fatalf("baseline path %s: %q %v", files[0].Path, data, err)
+	}
+}

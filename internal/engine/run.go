@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -25,10 +27,11 @@ import (
 const defaultToolTimeout = 10 * time.Minute
 
 type toolResult struct {
-	tool PlannedTool
-	out  tools.Output
-	exec model.ToolExecution
-	ev   *model.Evidence
+	tool     PlannedTool
+	out      tools.Output
+	exec     model.ToolExecution
+	ev       *model.Evidence
+	attached []model.Evidence
 }
 
 func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
@@ -51,6 +54,13 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 		Selection: p.Selection, Permissions: p.Permissions, Project: p.Project,
 		Suppressions: suppressionFiles(p.Root),
 	}
+	var base *model.AuditRun
+	if p.opts.Baseline != "" {
+		if base, err = store.Load(p.opts.Baseline); err != nil {
+			return nil, fmt.Errorf("baseline: %w", err)
+		}
+		p.baseline = baselineFiles(store, base)
+	}
 	results := p.runTools(ctx, tmp, runDir, run)
 	if ctx.Err() != nil {
 		run.Partial = true
@@ -60,6 +70,7 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 		if r.ev != nil {
 			run.Evidence = append(run.Evidence, *r.ev)
 		}
+		run.Evidence = append(run.Evidence, r.attached...)
 	}
 	findings := normalize(p, results)
 	reviews, err := LoadReviews(p.Root)
@@ -76,11 +87,7 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 	findings = dedupe(findings)
 	reviews.applyTriage(p.Revision, findings)
 	run.AcceptedRisks = applyExceptions(findings, p.Config.Exceptions, started)
-	if p.opts.Baseline != "" {
-		base, err := store.Load(p.opts.Baseline)
-		if err != nil {
-			return nil, fmt.Errorf("baseline: %w", err)
-		}
+	if base != nil {
 		markNew(findings, base)
 		run.BaselineRunID = base.RunID
 	}
@@ -182,7 +189,7 @@ func (p *Plan) runOne(ctx context.Context, t PlannedTool, tmp, runDir string, ru
 		Timeout: timeout, Exclude: p.Config.Exclude, TempDir: toolTmp,
 		Options: tools.Options{
 			SemgrepRulesets: p.Config.Tools.Semgrep.RegistryRulesets, GitleaksHistory: p.Config.Tools.Gitleaks.History, Release: p.opts.Release, GitHubRepo: p.opts.GitHubRepo, Coverage: p.opts.Coverage, Image: p.opts.Image,
-			TestCommand: p.Config.TestCommand, Targets: p.Permissions.ActiveTargets,
+			TestCommand: p.Config.TestCommand, Targets: p.Permissions.ActiveTargets, Baseline: p.baseline,
 		},
 	}
 	start := time.Now()
@@ -204,6 +211,11 @@ func (p *Plan) runOne(ctx context.Context, t PlannedTool, tmp, runDir string, ru
 		if err == nil {
 			res.ev = &ev
 			res.exec.EvidenceID = ev.ID
+		}
+	}
+	for _, a := range out.Attachments {
+		if ev, err := writeAttachment(runDir, run, t, a); err == nil {
+			res.attached = append(res.attached, ev)
 		}
 	}
 	p.emit(Event{Kind: "done", Tool: t.ID, Message: fmt.Sprintf("%s (%d findings, %s)", res.exec.Status, len(out.Findings), time.Since(start).Round(time.Millisecond))})
@@ -252,6 +264,37 @@ func writeEvidence(runDir string, run *model.AuditRun, t PlannedTool, out tools.
 		Command: redactArgs(out.Command), ExitCode: out.ExitCode, Path: "evidence/" + name, SHA256: hex.EncodeToString(sum[:]),
 		Bytes: len(data), Redacted: redacted, Revision: run.Revision.String(), ConfigHash: run.ConfigHash, CreatedAt: time.Now().UTC(),
 	}, nil
+}
+
+var attachmentName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}$`)
+
+func writeAttachment(runDir string, run *model.AuditRun, t PlannedTool, a tools.Attachment) (model.Evidence, error) {
+	if !attachmentName.MatchString(a.Name) {
+		return model.Evidence{}, fmt.Errorf("attachment name %q refused", a.Name)
+	}
+	dir := filepath.Join(runDir, "evidence", t.ID)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return model.Evidence{}, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, a.Name), a.Data, 0o600); err != nil {
+		return model.Evidence{}, err
+	}
+	sum := sha256.Sum256(a.Data)
+	return model.Evidence{
+		ID: "EV-" + t.ID + "-" + a.Name, Kind: "attachment", AuditIDs: auditIDs(t.Controls), Tool: t.ID, ToolVersion: t.Version,
+		Path: "evidence/" + t.ID + "/" + a.Name, SHA256: hex.EncodeToString(sum[:]), Bytes: len(a.Data),
+		Revision: run.Revision.String(), ConfigHash: run.ConfigHash, CreatedAt: time.Now().UTC(),
+	}, nil
+}
+
+func baselineFiles(store Store, base *model.AuditRun) []tools.BaselineFile {
+	var files []tools.BaselineFile
+	for _, ev := range base.Evidence {
+		if ev.Kind == "attachment" && attachmentName.MatchString(path.Base(ev.Path)) && ev.Path == "evidence/"+ev.Tool+"/"+path.Base(ev.Path) {
+			files = append(files, tools.BaselineFile{Tool: ev.Tool, Name: path.Base(ev.Path), Path: filepath.Join(store.RunDir(base.RunID), filepath.FromSlash(ev.Path)), SHA256: ev.SHA256})
+		}
+	}
+	return files
 }
 
 func redactArgs(args []string) []string {
