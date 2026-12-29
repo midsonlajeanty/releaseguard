@@ -212,7 +212,7 @@ func (f *auditFlags) bind(fs *flag.FlagSet) {
 	fs.StringVar(&f.release.Issuer, "signer-issuer", "", "with --signer, the service that vouches for the signer; known for GitHub and GitLab workflows")
 	fs.Var(&f.targets, "target", "authorize active testing against this URL (repeatable; local, private or user-authorized hosts only)")
 	fs.BoolVar(&f.fuzzAPI, "fuzz-api", false, "with --target, also send generated GET requests that follow the OpenAPI document (Schemathesis)")
-	fs.BoolVar(&f.browser, "browser", false, "with --target, also open the page in a headless browser, which runs its scripts (Lighthouse)")
+	fs.BoolVar(&f.browser, "browser", false, "with --target, also open the page in a headless browser, which runs its scripts (Lighthouse, axe-core, screenshots)")
 	fs.BoolVar(&f.crawl, "crawl", false, "with --target, also follow the links of the site and check each answer, without attacks (OWASP ZAP)")
 	fs.BoolVar(&f.loadTest, "load-test", false, fmt.Sprintf("with --target, also send %d requests per second to that URL for %d seconds (k6)", pentest.LoadRate, pentest.LoadSeconds))
 	fs.StringVar(&f.authEnv, "auth-header-env", "", "with --target, name of an environment variable holding 'Authorization: ...' or 'Cookie: ...'; every request to the target carries it, so the tests run as that account")

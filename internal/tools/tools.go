@@ -88,6 +88,18 @@ type Output struct {
 	Attest   map[string]model.State
 
 	Unanalyzed []model.FileIssue
+	// Attachments are stored unredacted next to the evidence, for images that redaction would corrupt.
+	Attachments []Attachment
+}
+
+type Attachment struct {
+	Name string
+	Data []byte
+}
+
+// BaselineFile is an attachment of the baseline run, with the digest its sealed run recorded.
+type BaselineFile struct {
+	Tool, Name, Path, SHA256 string
 }
 
 type RunContext struct {
@@ -113,6 +125,7 @@ type Options struct {
 	TestCommand     []string
 	Targets         []string
 	MaxRequests     int
+	Baseline        []BaselineFile
 }
 
 func (rc RunContext) Offline() bool { return rc.Permissions.Network != model.NetworkMetadata }

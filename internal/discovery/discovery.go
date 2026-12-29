@@ -42,6 +42,8 @@ const (
 	GroupHTML       = "html"
 	GroupEnv        = "env"
 	GroupMarkdown   = "markdown"
+	GroupCSS        = "css"
+	GroupCrawler    = "crawler-files"
 	GroupYAML       = "yaml"
 	GroupGo         = "go"
 	GroupMigration  = "sql-migration"
@@ -160,6 +162,7 @@ func (d *discoverer) classifyDir(rel, name string) {
 }
 
 var composeName = regexp.MustCompile(`^(docker-)?compose(\.[\w-]+)?\.ya?ml$`)
+var crawlerName = regexp.MustCompile(`^(robots\.(txt|[cm]?[jt]sx?)|sitemaps?([._-][\w.-]*)?\.(xml|[cm]?[jt]sx?|py|php|rb))$`)
 
 var testNamePattern = regexp.MustCompile(`(?i)(^test_.*\.py$|_test\.(py|go|rb|exs)$|\.(test|spec)\.[cm]?[jt]sx?$|Tests?\.(java|kt|cs|php|swift)$|_spec\.rb$|_test\.dart$)`)
 
@@ -207,6 +210,8 @@ func (d *discoverer) classifyFile(abs, rel, name string) {
 		case "HTML", "Vue", "Svelte", "Astro":
 			d.files[GroupHTML] = append(d.files[GroupHTML], rel)
 			d.traits["web-ui"] = true
+		case "CSS":
+			d.files[GroupCSS] = append(d.files[GroupCSS], rel)
 		case "HCL":
 			if ext == ".tf" {
 				d.files[GroupTerraform] = append(d.files[GroupTerraform], rel)
@@ -220,6 +225,9 @@ func (d *discoverer) classifyFile(abs, rel, name string) {
 				d.files[GroupMigration] = append(d.files[GroupMigration], rel)
 			}
 		}
+	}
+	if crawlerName.MatchString(lowerName) {
+		d.files[GroupCrawler] = append(d.files[GroupCrawler], rel)
 	}
 	switch {
 	case lowerName == "dockerfile" || strings.HasPrefix(lowerName, "dockerfile.") || strings.HasSuffix(lowerName, ".dockerfile") || lowerName == "containerfile":

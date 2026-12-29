@@ -12,7 +12,7 @@ Assess visual consistency from the component and style code, and say clearly wha
 
 ## Controls owned
 
-RG-12.C1 (design system and component consistency). RG-12.C2 (manual, responsive screenshots) only from screenshots the user supplies.
+RG-12.C1 (design system and component consistency). RG-12.C2 (manual, responsive screenshots) only from screenshots the user supplies or that a run with `--browser` kept in `evidence/rg-visual/`. RG-12.C3 and RG-12.C4 are tool controls: never attest them; triage `rg.visual.changed` findings after looking at the screenshots.
 
 ## Inputs
 

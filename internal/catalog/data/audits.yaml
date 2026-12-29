@@ -78,6 +78,9 @@ audits:
       - {id: RG-02.C26, title: "C and C++ likely bugs (Cppcheck)", method: tool, tools: [cppcheck], applies_when: ["lang:C", "lang:C++"]}
       - {id: RG-02.C27, title: ".NET compiler warnings and analyzers, with all security rules (dotnet build)", method: tool, tools: [dotnet], applies_when: [dotnet-project], exec_project: true}
       - {id: RG-02.C28, title: "Swift likely crashes and bugs (SwiftLint)", method: tool, tools: [swiftlint], applies_when: ["lang:Swift"]}
+      - {id: RG-02.C29, title: "CSS likely bugs (Stylelint)", method: tool, tools: [stylelint], applies_when: ["lang:CSS"]}
+      - {id: RG-02.C30, title: "Project's own Stylelint rules pass (Stylelint)", method: tool, tools: [stylelint-project], applies_when: ["lang:CSS"], exec_project: true}
+      - {id: RG-02.C31, title: "HTML documents are valid (Nu Html Checker)", method: tool, tools: [vnu], applies_when: ["lang:HTML"]}
 
   - id: RG-03
     slug: ai-integrity
@@ -260,6 +263,8 @@ audits:
     controls:
       - {id: RG-12.C1, title: "Design system and component consistency reviewed on rendered pages", method: agent}
       - {id: RG-12.C2, title: "Responsive layouts verified with screenshots", method: manual}
+      - {id: RG-12.C3, title: "Rendered page follows web best practices (Lighthouse)", method: tool, tools: [lighthouse], active: true}
+      - {id: RG-12.C4, title: "Rendered page compared with the screenshots of the baseline run", method: tool, tools: [rg-visual], active: true}
 
   - id: RG-13
     slug: ux
@@ -275,6 +280,8 @@ audits:
     controls:
       - {id: RG-13.C1, title: "Journeys, states and feedback reviewed heuristically", method: agent}
       - {id: RG-13.C2, title: "Usability validated with real users", method: manual}
+      - {id: RG-13.C3, title: "Rendered page can be found by search engines (Lighthouse SEO)", method: tool, tools: [lighthouse], active: true, applies_when: [web-ui]}
+      - {id: RG-13.C4, title: "Pages declare the basics search engines read (static)", method: native, tools: [rg-seo], applies_when: [web-ui]}
 
   - id: RG-14
     slug: accessibility
@@ -291,6 +298,7 @@ audits:
       - {id: RG-14.C1, title: "Static markup accessibility issues", method: native, tools: [rg-a11y]}
       - {id: RG-14.C2, title: "Rendered page checks (axe-core through Lighthouse)", method: tool, tools: [lighthouse], active: true}
       - {id: RG-14.C3, title: "Keyboard and screen reader verification", method: manual}
+      - {id: RG-14.C4, title: "Every axe-core rule on rendered pages, WCAG 2.2 included", method: tool, tools: [rg-axe], active: true}
 
   - id: RG-15
     slug: performance

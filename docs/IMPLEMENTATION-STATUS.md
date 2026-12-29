@@ -32,7 +32,7 @@ Discovery, audit selection, real scanners, evidence, normalization, report and g
 | Remediation plan and verification | done | CLI test |
 | Agent reviews (attestations, review findings, heuristic triage), bound to revision | done | engine and CLI tests |
 | MCP server (stdio, typed tools) | done | CLI test (initialize, tools/list, refusal of unknown tools and arguments, discover call) |
-| Active testing scope gate, passive probe, contract fuzzing, browser checks and crawl | done | `fuzz_test.go`, `page_test.go` and `crawl_test.go` run Schemathesis, Lighthouse and OWASP ZAP against local servers; `pentest_test.go` with `httptest` (budget, methods, findings, no exfiltration) and scope table |
+| Active testing scope gate, passive probe, contract fuzzing, browser checks and crawl | done | `fuzz_test.go`, `page_test.go`, `rendered_test.go` and `crawl_test.go` run Schemathesis, Lighthouse, axe-core, the screenshot comparison and OWASP ZAP against local servers; `pentest_test.go` with `httptest` (budget, methods, findings, no exfiltration) and scope table |
 | Playwright (`--allow-exec`) | done | `unanalyzed_test.go` reads a recorded report: failed, unstable and skipped tests, missing browsers and reference images |
 | k6 (`--target --load-test`) | done | `load_test.go` runs it on a local server: healthy, slow, failing and private pages, and the request limit |
 | Dependencies without a lockfile | done | `resolve_test.go` (stand-in npm; real npm and Composer with `RG_TEST_NETWORK=1`); a Cargo crate with a hostile `.cargo/config.toml` resolved from crates.io and flagged RUSTSEC-2021-0003 |

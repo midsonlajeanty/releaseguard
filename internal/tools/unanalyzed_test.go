@@ -291,8 +291,8 @@ func TestToolsThatRunProjectCodeNeedPermission(t *testing.T) {
 			t.Errorf("%s: status %s err %v", ad.Definition().ID, out.Status, err)
 		}
 	}
-	if refused != 19 {
-		t.Errorf("%d tools marked as running project code, want 19", refused)
+	if refused != 20 {
+		t.Errorf("%d tools marked as running project code, want 20", refused)
 	}
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("project code ran without permission")

@@ -27,7 +27,7 @@ Tools: C5 biome (JavaScript and TypeScript import cycles), and with `--allow-exe
 
 ## RG-02 quality
 
-Tools: C1 ruff, C2 golangci-lint, C3 shellcheck, C4 semgrep, C6 biome, C7 lizard, C8 mago, C9 jscpd, C10 vulture, C14 yamllint, C15 mypy, C16 pmd, C18 spotbugs (compiled classes), and only with `--allow-exec` C11 phpstan, C12 clippy, C13 knip, C17 eslint, C19 psalm and C20 phpcs (the last three when the project configures them) C21 django and C22 mypy-project (the project's own mypy and plugins) and C23 tsc. Tools without `--allow-exec`: C24 rubocop, C25 dart, C26 cppcheck, C28 swiftlint. With `--allow-exec`: C27 dotnet. Agent: C5.
+Tools: C1 ruff, C2 golangci-lint, C3 shellcheck, C4 semgrep, C6 biome, C7 lizard, C8 mago, C9 jscpd, C10 vulture, C14 yamllint, C15 mypy, C16 pmd, C18 spotbugs (compiled classes), and only with `--allow-exec` C11 phpstan, C12 clippy, C13 knip, C17 eslint, C19 psalm and C20 phpcs (the last three when the project configures them) C21 django and C22 mypy-project (the project's own mypy and plugins) and C23 tsc. Tools without `--allow-exec`: C24 rubocop, C25 dart, C26 cppcheck, C28 swiftlint. With `--allow-exec`: C27 dotnet. Tools without `--allow-exec`: C29 stylelint (plain CSS, ReleaseGuard's rules), C31 vnu (complete HTML documents). With `--allow-exec`: C30 stylelint-project. Agent: C5.
 
 - **RG-02.C5** complexity, duplication, naming: very long functions, deep
   nesting, copy-pasted logic, misleading names on critical paths. Evidence:
@@ -133,16 +133,26 @@ Tools: C1 semgrep, C4 squawk (PostgreSQL), C5 django (only with `--allow-exec`).
 
 ## RG-12 design
 
-Agent: C1. Manual: C2.
+Agent: C1. Manual: C2. Tools, active, only with `--target` and `--browser`:
+C3 lighthouse (best practices) and C4 rg-visual (screenshots compared with
+the `--baseline` run; NOT_EXECUTED without one).
+
+- **RG-12.C4** findings `rg.visual.changed` are heuristic: open the
+  screenshot and `diff-*.png` in `evidence/rg-visual/` of the run. Settle an
+  intended change with a `triage` entry; never attest RG-12.C4.
 
 - **RG-12.C1** design system consistency on rendered pages: tokens versus
   hardcoded colors and spacing, duplicated components, generic template
   look. Rendered verification needs screenshots: from code alone, state at
-  most WARNING or INCONCLUSIVE and say rendering was not observed.
+  most WARNING or INCONCLUSIVE and say rendering was not observed. A run
+  with `--browser` keeps screenshots in `evidence/rg-visual/`: cite them.
 
 ## RG-13 ux
 
-Agent: C1. Manual: C2 (real users; never attested by an agent).
+Agent: C1. Manual: C2 (real users; never attested by an agent). Native: C4
+rg-seo (title, meta description, viewport, robots.txt, sitemap; heuristic,
+an internal tool may not want to be found). Tool, active, only with
+`--target` and `--browser`: C3 lighthouse (search engine checks).
 
 - **RG-13.C1** journeys and states: empty, loading, error and success states
   on primary journeys, confirmation of destructive actions, feedback after
@@ -150,8 +160,8 @@ Agent: C1. Manual: C2 (real users; never attested by an agent).
 
 ## RG-14 accessibility
 
-Native: C1. Tool: C2 lighthouse with axe-core (active, only with `--target`
-and `--browser`). Manual: C3 (keyboard and screen
+Native: C1. Tools, active, only with `--target` and `--browser`: C2
+lighthouse with axe-core and C4 rg-axe (every axe-core rule). Manual: C3 (keyboard and screen
 reader). No agent controls. Static review notes go in findings under
 RG-14.C1 only if they add to what rg-a11y reported.
 
