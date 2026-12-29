@@ -17,6 +17,7 @@ Status as of 2026-12-20 (version 0.4.2). "Tested" means covered by an automated 
 | Dart / Flutter | pubspec.yaml | OSV-Scanner (pubspec.lock) | Semgrep registry rules, dart analyze (errors and warnings) | partial | not detected | none | Experimental |
 | C, C++ | languages counted | not covered | Semgrep registry rules, Cppcheck | partial | not detected | none | Experimental |
 | Swift | languages counted | not covered | Semgrep registry rules, SwiftLint (likely crashes and bugs) | partial | not detected | none | Experimental |
+| HTML, CSS | languages counted | not applicable | Stylelint (plain CSS, its bug rules; the project's Stylelint for SCSS and Less with `--allow-exec`), Nu Html Checker (complete HTML documents), static search engine and accessibility checks | no | not applicable | none | Tested |
 | Objective-C | languages counted | not covered | Semgrep registry rules where available | partial | not detected | none | Not supported |
 
 Notes:
@@ -47,7 +48,7 @@ Notes:
 | Audit | Automated checks | Contextual review needed |
 |---|---|---|
 | RG-01 Architecture | Biome import cycles (JavaScript, TypeScript); with `--allow-exec`, the rules the project declares for Import Linter (Python) and Deptrac (PHP) | yes |
-| RG-02 Code quality | Ruff, Biome, golangci-lint, ShellCheck, Mago, Semgrep, Lizard, jscpd, Vulture, yamllint, mypy, PMD, SpotBugs, RuboCop, dart analyze, Cppcheck, SwiftLint; PHPStan, Clippy, Knip, ESLint, Psalm, PHP_CodeSniffer, Django checks, the mypy of the project and tsc with `--allow-exec` | naming |
+| RG-02 Code quality | Ruff, Biome, golangci-lint, ShellCheck, Mago, Semgrep, Lizard, jscpd, Vulture, yamllint, mypy, PMD, SpotBugs, RuboCop, dart analyze, Cppcheck, SwiftLint, Stylelint, Nu Html Checker; PHPStan, Clippy, Knip, ESLint, Stylelint of the project, Psalm, PHP_CodeSniffer, Django checks, the mypy of the project and tsc with `--allow-exec` | naming |
 | RG-03 AI-generated code integrity | native heuristics | wiring end to end |
 | RG-04 Supply chain | OSV-Scanner, govulncheck, lockfiles, committed executables, update tool, zizmor; cargo-deny with `--allow-exec`; Cosign with `--release-files`; Scorecard with `--github-repo`; Trivy on a local image with `--image` | provenance, SBOM publication |
 | RG-05 Application security | Gitleaks, Semgrep, Bandit, Find Security Bugs, configuration checks | injection context |
@@ -57,9 +58,9 @@ Notes:
 | RG-09 Functional | test suite and Playwright browser tests with `--allow-exec` | business rules |
 | RG-10 Tests | test inventory, assertion quality; with `--allow-exec --mutation-tests`, cargo-mutants (Rust) and the project's Stryker (JavaScript, TypeScript), PIT (Java, Maven) and mutmut (Python) ; with `--coverage`, files no test runs | critical branches, mocks |
 | RG-11 Database | Semgrep SQL rules, Squawk | constraints, migrations in application code |
-| RG-12 UI design | none | yes |
-| RG-13 UX | none | yes |
-| RG-14 Accessibility | static markup checks, Lighthouse with axe-core (with `--target` and `--browser`) | keyboard and screen reader |
+| RG-12 UI design | on an authorized target (`--browser`), Lighthouse best practices and screenshots compared with a `--baseline` run | yes |
+| RG-13 UX | static search engine basics; Lighthouse search engine checks on an authorized target (`--browser`) | yes |
+| RG-14 Accessibility | static markup checks; with `--target` and `--browser`, Lighthouse with axe-core and every axe-core rule | keyboard and screen reader |
 | RG-15 Performance | on an authorized target, Lighthouse (`--browser`) and a small k6 load test (`--load-test`) | hotspots, load tests against objectives |
 | RG-16 Infrastructure | Hadolint, actionlint, zizmor, Trivy, KubeLinter, configuration checks; Scorecard with `--github-repo` (not with `--private`) | deployment |
 | RG-17 Reliability | Semgrep timeout rules | backups, retries |
