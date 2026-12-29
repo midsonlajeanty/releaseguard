@@ -42,6 +42,7 @@ const (
 	GroupHTML       = "html"
 	GroupEnv        = "env"
 	GroupMarkdown   = "markdown"
+	GroupCSS        = "css"
 	GroupYAML       = "yaml"
 	GroupGo         = "go"
 	GroupMigration  = "sql-migration"
@@ -207,6 +208,8 @@ func (d *discoverer) classifyFile(abs, rel, name string) {
 		case "HTML", "Vue", "Svelte", "Astro":
 			d.files[GroupHTML] = append(d.files[GroupHTML], rel)
 			d.traits["web-ui"] = true
+		case "CSS":
+			d.files[GroupCSS] = append(d.files[GroupCSS], rel)
 		case "HCL":
 			if ext == ".tf" {
 				d.files[GroupTerraform] = append(d.files[GroupTerraform], rel)

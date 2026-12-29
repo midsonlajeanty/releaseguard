@@ -79,6 +79,8 @@ Static quality signals per language - lint defects, complexity, error handling, 
 | RG-02.C26 C and C++ likely bugs (Cppcheck) | tool | cppcheck | lang:C, lang:C++ | - |
 | RG-02.C27 .NET compiler warnings and analyzers, with all security rules (dotnet build) | tool | dotnet | dotnet-project | executes project code |
 | RG-02.C28 Swift likely crashes and bugs (SwiftLint) | tool | swiftlint | lang:Swift | - |
+| RG-02.C29 CSS likely bugs (Stylelint) | tool | stylelint | lang:CSS | - |
+| RG-02.C30 Project's own Stylelint rules pass (Stylelint) | tool | stylelint-project | lang:CSS | executes project code |
 
 ## RG-03 AI-Generated Code Integrity Audit (`ai-integrity`)
 
