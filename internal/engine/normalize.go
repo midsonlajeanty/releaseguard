@@ -477,12 +477,16 @@ func applyExceptions(findings []model.Finding, exceptions []model.RiskAcceptance
 			continue
 		}
 		var reasons []string
+		status := model.StatusFalsePositive
 		for _, n := range matched {
 			e := exceptions[n]
 			used[n] = true
 			reasons = append(reasons, e.ID+": "+e.Justification+" (owner "+e.Owner+")")
+			if !e.FalsePositive {
+				status = model.StatusAcceptedRisk
+			}
 		}
-		f.Status, f.StatusReason = model.StatusAcceptedRisk, strings.Join(reasons, "; ")
+		f.Status, f.StatusReason = status, strings.Join(reasons, "; ")
 	}
 	var applied []model.RiskAcceptance
 	for n, e := range exceptions {

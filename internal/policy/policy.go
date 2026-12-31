@@ -218,7 +218,7 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 	accepted := 0
 	for _, f := range run.Findings {
 		switch {
-		case f.Status == model.StatusAcceptedRisk:
+		case f.Status == model.StatusAcceptedRisk || f.Status == model.StatusFalsePositive && f.Kind != model.KindHeuristic:
 			if f.Severity.Rank() >= model.SeverityHigh.Rank() {
 				accepted++
 			}
@@ -301,7 +301,7 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 		add("heuristics", model.DecisionReadyConditions, fmt.Sprintf("%d heuristic signal(s) need human review", openHeuristic), nil)
 	}
 	if accepted > 0 {
-		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) released under accepted risk", accepted), nil)
+		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) set aside by releaseguard.yaml exceptions (accepted risk or false positive)", accepted), nil)
 	}
 	for _, r := range eff.Relaxations {
 		add("policy_relaxation", model.DecisionReadyConditions, "the profile was relaxed: "+r, nil)

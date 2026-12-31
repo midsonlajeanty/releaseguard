@@ -335,6 +335,7 @@ type RiskAcceptance struct {
 	Justification string `json:"justification" yaml:"justification"`
 	Owner         string `json:"owner" yaml:"owner"`
 	Expires       string `json:"expires,omitempty" yaml:"expires,omitempty"`
+	FalsePositive bool   `json:"false_positive,omitempty" yaml:"false_positive,omitempty"`
 }
 
 type AuditRun struct {
