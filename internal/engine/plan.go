@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -254,7 +255,7 @@ func (p *Plan) planControl(ctx context.Context, pc *PlannedControl, profile mode
 			res := tools.Resolve(ctx, def, p.opts.ManagedDirs...)
 			pt := PlannedTool{ID: id, Definition: def, Path: res.Path, Version: res.Version, Run: res.Found, adapter: adapter}
 			if !res.Found {
-				pt.Reason = "not installed"
+				pt.Reason = cmp.Or(res.Problem, "not installed")
 			}
 			p.Tools = append(p.Tools, pt)
 			idx = len(p.Tools) - 1

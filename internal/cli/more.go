@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -631,7 +632,7 @@ func cmdDoctor(ctx context.Context, a *App, g *globals, args []string) error {
 		detail := res.Version + " " + res.Path
 		if !res.Found {
 			missing++
-			detail = "not installed: " + strings.Join(def.Install, " | ")
+			detail = cmp.Or(res.Problem, "not installed: "+strings.Join(def.Install, " | "))
 		}
 		add("tool "+def.ID, res.Found, strings.TrimSpace(detail))
 	}

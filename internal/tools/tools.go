@@ -173,6 +173,7 @@ type Resolution struct {
 	Version string
 	Found   bool
 	Managed bool
+	Problem string
 }
 
 func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolution {
@@ -196,8 +197,13 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 	}
 	if len(def.VersionArgs) > 0 {
 		out, err := execx.Run(ctx, execx.Command{Path: p, Args: def.VersionArgs, Timeout: 30 * time.Second, MaxOutput: 1 << 16})
+		text := string(out.Stdout) + string(out.Stderr)
+		// mise prints installable versions in this error, which would read as the tool's version.
+		if strings.Contains(text, "No version is set for shim") {
+			return Resolution{Path: p, Problem: "mise shim with no version selected: run mise use -g " + def.Binary + "@<version>"}
+		}
 		if err == nil && !out.TimedOut {
-			res.Version = parseVersion(string(out.Stdout) + string(out.Stderr))
+			res.Version = parseVersion(text)
 		}
 		if res.Version == "" && (err != nil || out.ExitCode != 0) {
 			res.Found = false
