@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -167,7 +168,7 @@ func (semgrepAdapter) Definition() Definition {
 		Network: "rule download from the Semgrep registry when network=metadata; bundled ReleaseGuard rules offline. Metrics disabled.",
 		Risk:    RiskPassive, Timeout: 15 * time.Minute, Status: StatusTested, OutputFormat: "json",
 		OnError: "parse partial results; control marked ERROR when no output", VersionArgs: []string{"--version"},
-		Notes: "ReleaseGuard ships its own Apache-2.0 rules; registry rules are fetched, never redistributed.",
+		Notes: "ReleaseGuard ships its own Apache-2.0 rules; registry rules are fetched, never redistributed. Django rules are dropped when the project does not use Django, since they also match plain HTML forms.",
 	}
 }
 
@@ -253,9 +254,14 @@ func (semgrepAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 		}
 		out.unanalyzed(rel, line, reason)
 	}
+	django := usesFramework(rc.Profile, "Django") || rc.Profile.Has(discovery.GroupDjango)
 	for _, r := range doc.Results {
 		cwes := normalizeCWEs(stringList(r.Extra.Metadata.CWE))
 		rel := Rel(rc.Root, r.Path)
+		// Registry Django rules also match plain HTML forms, where no Django template engine runs.
+		if !django && strings.Contains(r.CheckID, ".django.") {
+			continue
+		}
 		f := RawFinding{
 			RuleID:      normalizeSemgrepID(r.CheckID),
 			Title:       firstSentence(r.Extra.Message),
@@ -1235,4 +1241,13 @@ func sortedKeys(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func usesFramework(p model.ProjectProfile, name string) bool {
+	for _, c := range p.Components {
+		if slices.Contains(c.Frameworks, name) {
+			return true
+		}
+	}
+	return false
 }
