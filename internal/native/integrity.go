@@ -3,6 +3,8 @@ package native
 import (
 	"context"
 	"fmt"
+	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -138,7 +140,7 @@ func (integrity) Run(ctx context.Context, rc tools.RunContext) (tools.Output, er
 				Recommendation: "Implement the test or delete it; an empty test reports success without checking anything.",
 			})
 		}
-		if !assertionWords.Match(content) && len(content) > 0 && !goSetupOnly(rel, content) {
+		if !assertionWords.Match(content) && len(content) > 0 && !goSetupOnly(rel, content) && !importsAssertingHelper(rc.Root, rel, content) {
 			out = append(out, tools.RawFinding{
 				RuleID: "rg.integrity.no-assertions", Title: "Test file contains no assertion", Severity: model.SeverityMedium,
 				Confidence: model.ConfidenceMedium, Kind: model.KindHeuristic, Path: rel, Line: 1, ControlID: "RG-10.C2", Related: []string{"RG-03.C3"},
@@ -192,6 +194,25 @@ func inStringLiteral(line string, idx int) bool {
 var goTestFunc = regexp.MustCompile(`(?m)^func (Test|Benchmark|Fuzz|Example)\w*\(`)
 
 // goSetupOnly is a Go test file with no test of its own, such as one holding only TestMain.
+var relativeImport = regexp.MustCompile(`(?:\bfrom|\bimport|\brequire\()\s*['"](\.{1,2}/[^'"]+)['"]`)
+
+var scriptExtensions = []string{"", ".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", "/index.ts", "/index.js"}
+
+func importsAssertingHelper(root, rel string, content []byte) bool {
+	for _, m := range relativeImport.FindAllSubmatch(content, 20) {
+		base := path.Join(path.Dir(rel), string(m[1]))
+		if base == ".." || strings.HasPrefix(base, "../") {
+			continue
+		}
+		for _, ext := range scriptExtensions {
+			if assertionWords.Match(readText(filepath.Join(root, filepath.FromSlash(base+ext)))) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func goSetupOnly(rel string, content []byte) bool {
 	if !strings.HasSuffix(rel, ".go") {
 		return false

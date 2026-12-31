@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -206,6 +207,25 @@ func TestSetupOnlyGoTestFileNeedsNoAssertion(t *testing.T) {
 	}
 	if len(paths) != 1 || paths[0] != "empty_test.go" {
 		t.Fatalf("flagged %v, want only empty_test.go", paths)
+	}
+}
+
+func TestTestUsingAnAssertingHelperIsNotFlagged(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		"package.json":               `{"name":"x"}`,
+		"components/test/browser.ts": "export function sees(page, text) { expect(page.text()).toContain(text) }\n",
+		"components/button.test.ts":  "import { sees } from './test/browser'\ntest('renders', () => sees(page, 'OK'))\n",
+		"components/empty.test.ts":   "import { render } from './render'\ntest('renders', () => render())\n",
+		"components/render.ts":       "export const render = () => null\n",
+		"components/outside.test.ts": "import { sees } from '../../elsewhere/helper'\ntest('x', () => sees())\n",
+	})
+	var paths []string
+	for _, f := range runAll(t, root, prof)["rg.integrity.no-assertions"] {
+		paths = append(paths, f.Path)
+	}
+	slices.Sort(paths)
+	if !slices.Equal(paths, []string{"components/empty.test.ts", "components/outside.test.ts"}) {
+		t.Fatalf("flagged %v", paths)
 	}
 }
 
