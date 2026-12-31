@@ -167,7 +167,7 @@ func (d *discoverer) classifyDir(rel, name string) {
 }
 
 var composeName = regexp.MustCompile(`^(docker-)?compose(\.[\w-]+)?\.ya?ml$`)
-var crawlerName = regexp.MustCompile(`^(robots\.(txt|[cm]?[jt]sx?)|sitemaps?([._-][\w.-]*)?\.(xml|[cm]?[jt]sx?|py|php|rb))$`)
+var crawlerName = regexp.MustCompile(`^(robots\.(txt|[cm]?[jt]sx?)|sitemaps?([._-][\w.-]*)?\.(xml|[cm]?[jt]sx?|py|php|rb)|hugo\.(toml|ya?ml|json))$`)
 
 var testNamePattern = regexp.MustCompile(`(?i)(^test_.*\.py$|_test\.(py|go|rb|exs)$|\.(test|spec)\.[cm]?[jt]sx?$|Tests?\.(java|kt|cs|php|swift)$|_spec\.rb$|_test\.dart$)`)
 

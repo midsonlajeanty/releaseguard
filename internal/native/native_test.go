@@ -254,4 +254,14 @@ func TestSearchEngineBasicsInPageDocuments(t *testing.T) {
 	if len(got["rg.seo.no-robots"])+len(got["rg.seo.no-sitemap"]) != 0 {
 		t.Errorf("robots.txt naming a sitemap: %+v %+v", got["rg.seo.no-robots"], got["rg.seo.no-sitemap"])
 	}
+	root, prof = project(t, map[string]string{
+		"layouts/_default/baseof.html": "<!doctype html>\n<html><head>{{ partial \"head.html\" . }}</head><body>{{ block \"main\" . }}{{ end }}</body></html>\n",
+		"hugo.toml":                    "baseURL = 'https://example.invalid/'\nenableRobotsTXT = true\n",
+	})
+	got = runAll(t, root, prof)
+	for _, rule := range []string{"rg.seo.no-title", "rg.seo.no-meta-description", "rg.seo.no-robots", "rg.seo.no-sitemap"} {
+		if len(got[rule]) != 0 {
+			t.Errorf("Hugo site with a head partial and robots enabled: %s %+v", rule, got[rule])
+		}
+	}
 }
