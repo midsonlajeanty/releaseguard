@@ -18,21 +18,22 @@ import (
 )
 
 type Options struct {
-	Root        string
-	ConfigPath  string
-	Profile     string
-	Selection   []string
-	Permissions model.Permissions
-	Concurrency int
-	Timeout     time.Duration
-	Baseline    string
-	Progress    func(Event)
-	ManagedDirs []string
-	Release     tools.ReleaseFiles
-	GitHubRepo  string
-	Coverage    []string
-	Image       string
-	Private     bool
+	Root           string
+	ConfigPath     string
+	Profile        string
+	Selection      []string
+	Permissions    model.Permissions
+	Concurrency    int
+	Timeout        time.Duration
+	Baseline       string
+	Progress       func(Event)
+	ManagedDirs    []string
+	Release        tools.ReleaseFiles
+	GitHubRepo     string
+	Coverage       []string
+	Image          string
+	Private        bool
+	IncludeIgnored bool
 }
 
 type Event struct {
@@ -105,7 +106,7 @@ func BuildPlan(ctx context.Context, opts Options) (*Plan, error) {
 	if cfg.Network == model.NetworkOff {
 		opts.Permissions.Network = model.NetworkOff
 	}
-	profile, err := discovery.Discover(root, discovery.Options{Exclude: cfg.Exclude})
+	profile, err := discovery.Discover(root, discovery.Options{Exclude: cfg.Exclude, IncludeIgnored: opts.IncludeIgnored})
 	if err != nil {
 		return nil, err
 	}

@@ -63,7 +63,8 @@ const (
 )
 
 type Options struct {
-	Exclude []string
+	Exclude        []string
+	IncludeIgnored bool
 }
 
 func Discover(root string, opts Options) (model.ProjectProfile, error) {
@@ -84,6 +85,9 @@ func Discover(root string, opts Options) (model.ProjectProfile, error) {
 		files:  map[string][]string{},
 		sets:   map[string]map[string]bool{},
 	}
+	if !opts.IncludeIgnored {
+		d.gitIgnored = gitIgnoredDirs(abs)
+	}
 	if err := d.walk(); err != nil {
 		return model.ProjectProfile{}, err
 	}
@@ -100,6 +104,7 @@ type discoverer struct {
 	components []model.Component
 	count      int
 	truncated  bool
+	gitIgnored []string
 }
 
 func (d *discoverer) add(set, value string) {
@@ -126,7 +131,7 @@ func (d *discoverer) walk() error {
 		rel, _ := filepath.Rel(d.root, p)
 		rel = filepath.ToSlash(rel)
 		if entry.IsDir() {
-			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude)) {
+			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude) || slices.Contains(d.gitIgnored, rel)) {
 				return filepath.SkipDir
 			}
 			d.classifyDir(rel, entry.Name())
@@ -700,6 +705,7 @@ func (d *discoverer) profile() model.ProjectProfile {
 		Name:           filepath.Base(d.root),
 		Root:           d.root,
 		Truncated:      d.truncated,
+		GitIgnored:     d.gitIgnored,
 		Components:     d.components,
 		Infrastructure: d.list("infra"),
 		CI:             d.list("ci"),

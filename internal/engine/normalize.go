@@ -51,7 +51,7 @@ func normalize(p *Plan, results []toolResult) []model.Finding {
 		for _, raw := range r.out.Findings {
 			if raw.Path != "" && !strings.Contains(raw.Path, "://") {
 				raw.Path = filepath.ToSlash(raw.Path)
-				if discovery.Excluded(raw.Path, p.Config.Exclude) || discovery.InIgnoredDir(raw.Path) {
+				if p.leftOut(raw.Path) {
 					continue
 				}
 			}

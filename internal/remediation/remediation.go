@@ -296,7 +296,7 @@ func Verify(base, current *model.AuditRun, exclude []string) Verification {
 			}
 			o.Status, o.Reason = "unverified", "reported by a review; needs a new review to close"
 			v.Unverified++
-		case discovery.Excluded(f.Location.Path, exclude):
+		case discovery.Excluded(f.Location.Path, exclude) || discovery.UnderGitIgnored(f.Location.Path, current.Project.GitIgnored):
 			o.Status, o.Reason = "unverified", "its file is now excluded from the audit"
 			v.Unverified++
 		case f.ControlID != "" && !ran[f.ControlID]:

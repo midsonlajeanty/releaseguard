@@ -227,7 +227,7 @@ func (p *Plan) unanalyzed(issues []model.FileIssue) []model.FileIssue {
 	var out []model.FileIssue
 	for _, i := range issues {
 		i.Path = filepath.ToSlash(i.Path)
-		if seen[i.Path] || discovery.Excluded(i.Path, p.Config.Exclude) || discovery.InIgnoredDir(i.Path) {
+		if seen[i.Path] || p.leftOut(i.Path) {
 			continue
 		}
 		seen[i.Path] = true
@@ -359,4 +359,8 @@ func usesNetwork(t PlannedTool, perms model.Permissions) bool {
 	}
 	n := strings.ToLower(t.Definition.Network)
 	return n != "" && !strings.HasPrefix(n, "none")
+}
+
+func (p *Plan) leftOut(rel string) bool {
+	return discovery.Excluded(rel, p.Config.Exclude) || discovery.InIgnoredDir(rel) || discovery.UnderGitIgnored(rel, p.Project.GitIgnored)
 }
