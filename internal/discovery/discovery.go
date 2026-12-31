@@ -363,7 +363,7 @@ func (d *discoverer) lockfiles(eco, dir string) []string {
 	for at := dir; ; at = path.Dir(at) {
 		var found []string
 		for _, lf := range lockfilesByEcosystem[eco] {
-			if (at == dir || workspaceLockfiles[lf]) && fileExists(filepath.Join(d.root, filepath.FromSlash(at), lf)) {
+			if fileExists(filepath.Join(d.root, filepath.FromSlash(at), lf)) && (at == dir || workspaceLockfiles[lf] && d.inWorkspace(at, dir, lf)) {
 				found = append(found, path.Join(at, lf))
 			}
 		}
