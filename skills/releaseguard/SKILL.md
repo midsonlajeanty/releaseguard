@@ -110,6 +110,7 @@ compliance, documentation.
 | Infrastructure, CI/CD | `releaseguard audit infrastructure dependencies` |
 | Privacy, licensing, docs | `releaseguard audit compliance documentation` |
 | Private project (no open-source checks) | `releaseguard audit --private` |
+| Leave generated files out for one run (shown as a condition) | `releaseguard audit --exclude 'dist/**'` |
 | Production go/no-go | `releaseguard audit --all --profile production` |
 | Dynamic checks on a user-authorized URL | `releaseguard audit pentest --target URL` |
 | Passive security checks of every linked page, on a user-authorized test URL | `releaseguard audit pentest --target URL --crawl` |

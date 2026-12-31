@@ -67,6 +67,26 @@ func TestInvalidConfigExitCode(t *testing.T) {
 	}
 }
 
+func TestExcludeFlagIsAConditionOfTheDecision(t *testing.T) {
+	dir := sample(t)
+	_, out, e := run(t, dir, "", "audit", "ai-integrity", "--exclude", "app.py", "--format", "json")
+	var r model.AuditRun
+	if err := json.Unmarshal([]byte(out), &r); err != nil {
+		t.Fatalf("audit json: %v\n%s", err, e)
+	}
+	for _, f := range r.Findings {
+		if f.Location.Path == "app.py" {
+			t.Fatalf("finding in an excluded file: %s", f.RuleID)
+		}
+	}
+	for _, c := range r.Gate.Reasons {
+		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, "app.py") {
+			return
+		}
+	}
+	t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+}
+
 func TestEndToEndNativeAudit(t *testing.T) {
 	dir := sample(t)
 	if code, _, e := run(t, dir, "", "init"); code != 0 {

@@ -304,7 +304,7 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) released under accepted risk", accepted), nil)
 	}
 	for _, r := range eff.Relaxations {
-		add("policy_relaxation", model.DecisionReadyConditions, "repository configuration relaxed the profile: "+r, nil)
+		add("policy_relaxation", model.DecisionReadyConditions, "the profile was relaxed: "+r, nil)
 	}
 	if run.Project.Truncated {
 		add("partial_inventory", model.DecisionInconclusive, "discovery stopped after its file limit; some files of the project were never seen", nil)

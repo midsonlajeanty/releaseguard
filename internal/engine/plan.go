@@ -33,6 +33,7 @@ type Options struct {
 	Coverage       []string
 	Image          string
 	Private        bool
+	Exclude        []string
 	IncludeIgnored bool
 }
 
@@ -99,6 +100,7 @@ func BuildPlan(ctx context.Context, opts Options) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	cfg.Exclude = append(cfg.Exclude, opts.Exclude...)
 	eff, err := policy.Resolve(opts.Profile, cfg)
 	if err != nil {
 		return nil, err
