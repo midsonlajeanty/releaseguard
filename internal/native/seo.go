@@ -16,7 +16,7 @@ type seo struct{}
 
 func (seo) Definition() tools.Definition {
 	return define("rg-seo", "ReleaseGuard static search engine basics", []string{"title", "meta-description", "viewport", "noindex", "robots-txt", "sitemap"}, tools.StatusTested,
-		"Reads the head of each page document (a template with an html element; JSX layouts are left out because frameworks set their metadata in code) and looks for robots.txt and a sitemap file or generator. Signals only: an internal tool may not want to be found. Lighthouse checks the rendered page on an authorized target.")
+		"Reads the head of each page document (a template with an html element; JSX layouts are left out because frameworks set their metadata in code, and so are heads filled by a template include such as a Hugo partial) and looks for robots.txt and a sitemap file or generator, Hugo included. Signals only: an internal tool may not want to be found. Lighthouse checks the rendered page on an authorized target.")
 }
 
 func (seo) Applicable(p model.ProjectProfile) (bool, string) {
@@ -31,6 +31,8 @@ var (
 	metaName       = regexp.MustCompile(`(?i)\bname\s*=\s*["']?(description|viewport|robots)\b`)
 	noIndex        = regexp.MustCompile(`(?i)\bcontent\s*=\s*["'][^"']*\bnoindex\b`)
 	sitemapLine    = regexp.MustCompile(`(?im)^\s*sitemap\s*:`)
+	hugoRobots     = regexp.MustCompile(`(?i)"?enableRobotsTXT"?\s*[:=]\s*true`)
+	headInclude    = regexp.MustCompile(`\{\{-?\s*(partial|partialCached|template|block)\b|\{%-?\s*(include|block|extends)\b|\{\{>|@(include|yield|stack)\b|<%=?\s*(render|yield)\b|<\?php\s+(include|require)`)
 )
 
 func (seo) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) {
@@ -53,6 +55,9 @@ func (seo) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) {
 			return
 		}
 		head, line := content[loc[2]:loc[3]], lineAt(content, loc[0])
+		if headInclude.Match(head) {
+			return
+		}
 		names := map[string]bool{}
 		for _, meta := range metaElement.FindAll(head, -1) {
 			if m := metaName.FindSubmatch(meta); m != nil {
@@ -82,6 +87,11 @@ func (seo) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) {
 			continue
 		}
 		name := strings.ToLower(path.Base(f))
+		if strings.HasPrefix(name, "hugo.") {
+			sitemap = true
+			robots = robots || hugoRobots.Match(readText(filepath.Join(rc.Root, filepath.FromSlash(f))))
+			continue
+		}
 		robots = robots || strings.HasPrefix(name, "robots.")
 		sitemap = sitemap || strings.HasPrefix(name, "sitemap") || name == "robots.txt" && sitemapLine.Match(readText(filepath.Join(rc.Root, filepath.FromSlash(f))))
 	}

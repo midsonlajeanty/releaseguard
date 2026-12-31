@@ -83,6 +83,14 @@ func TestHeuristicsAndAcceptedRisksGiveConditions(t *testing.T) {
 	}
 }
 
+func TestToolFindingMarkedFalsePositiveStaysAConditionWhenHigh(t *testing.T) {
+	run := baseRun()
+	run.Findings = []model.Finding{{ID: "F", Severity: model.SeverityCritical, Kind: model.KindDetected, Status: model.StatusFalsePositive}}
+	if g := eval(t, run, "standard", nil); g.Decision != model.DecisionReadyConditions || len(g.Conditions) != 1 {
+		t.Fatalf("got %s %v", g.Decision, g.Conditions)
+	}
+}
+
 func TestHeuristicHighDoesNotBlockAlone(t *testing.T) {
 	run := baseRun()
 	run.Findings = []model.Finding{{ID: "H", Severity: model.SeverityCritical, Kind: model.KindHeuristic, Status: model.StatusNeedsReview}}

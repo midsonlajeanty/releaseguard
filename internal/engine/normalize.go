@@ -51,7 +51,7 @@ func normalize(p *Plan, results []toolResult) []model.Finding {
 		for _, raw := range r.out.Findings {
 			if raw.Path != "" && !strings.Contains(raw.Path, "://") {
 				raw.Path = filepath.ToSlash(raw.Path)
-				if discovery.Excluded(raw.Path, p.Config.Exclude) || discovery.InIgnoredDir(raw.Path) {
+				if p.leftOut(raw.Path) {
 					continue
 				}
 			}
@@ -477,12 +477,16 @@ func applyExceptions(findings []model.Finding, exceptions []model.RiskAcceptance
 			continue
 		}
 		var reasons []string
+		status := model.StatusFalsePositive
 		for _, n := range matched {
 			e := exceptions[n]
 			used[n] = true
 			reasons = append(reasons, e.ID+": "+e.Justification+" (owner "+e.Owner+")")
+			if !e.FalsePositive {
+				status = model.StatusAcceptedRisk
+			}
 		}
-		f.Status, f.StatusReason = model.StatusAcceptedRisk, strings.Join(reasons, "; ")
+		f.Status, f.StatusReason = status, strings.Join(reasons, "; ")
 	}
 	var applied []model.RiskAcceptance
 	for n, e := range exceptions {

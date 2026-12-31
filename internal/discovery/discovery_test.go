@@ -129,3 +129,31 @@ func TestFileLimitIsReported(t *testing.T) {
 		t.Fatalf("a truncated inventory must be reported: %v %v", p.Truncated, err)
 	}
 }
+
+func TestWorkspaceMembersUseTheRootLockfile(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{
+		"package.json":          `{"workspaces":["apps/*"],"devDependencies":{"typescript":"5.0.0"}}`,
+		"bun.lock":              "{}",
+		"apps/web/package.json": `{"dependencies":{"react":"18.0.0"}}`,
+		"tools/gen/go.mod":      "module example.com/gen\n\ngo 1.22\n\nrequire golang.org/x/text v0.14.0\n",
+		"go.sum":                "",
+		"apps/web/src/index.ts": "export {}\n",
+	})
+	p, err := Discover(root, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range p.Components {
+		switch c.Manifest {
+		case "apps/web/package.json":
+			if !slices.Equal(c.Lockfiles, []string{"bun.lock"}) || c.PackageManager != "bun" {
+				t.Errorf("workspace member must use the root bun.lock: %+v", c)
+			}
+		case "tools/gen/go.mod":
+			if len(c.Lockfiles) != 0 {
+				t.Errorf("a go.sum above a module does not lock it: %+v", c)
+			}
+		}
+	}
+}

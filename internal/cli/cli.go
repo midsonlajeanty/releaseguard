@@ -81,6 +81,7 @@ func (a *App) commands() []command {
 		{"fix-plan", "Build a prioritized remediation plan", "fix-plan [--run id] [--format md|json] [--output file]", cmdFixPlan},
 		{"verify", "Re-run audits and confirm which findings are resolved", "verify [--run id] [flags]", cmdVerify},
 		{"record", "Record an agent or human review of controls", "record <review.json|->", cmdRecord},
+		{"accept", "Set a finding aside in releaseguard.yaml as a false positive or an accepted risk (owner decision)", "accept <finding-id> --reason text --owner name [--expires YYYY-MM-DD] [--false-positive] [--run id]", cmdAccept},
 		{"tools", "List, install, update or remove scanners", "tools list|install|update|update-db|uninstall [tool...]", cmdTools},
 		{"policy", "List, show or validate policies", "policy list|show <profile>|validate", cmdPolicy},
 		{"catalog", "Print the audit catalog", "catalog [--format md|json]", cmdCatalog},

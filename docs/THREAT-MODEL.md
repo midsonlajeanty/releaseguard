@@ -110,7 +110,7 @@ The probe is aimed at a third-party system, cloud metadata, or used to scan a ne
 - A missing scanner yields `NOT_EXECUTED`, an erroring scanner `ERROR`; neither counts as a pass. Mandatory controls, or whole mandatory audits, in that state or skipped make the decision `INCONCLUSIVE` or `BLOCKED`. Heuristic signals never block on their own.
 - `.releaseguard` and `.releaseguard/runs` must be real directories (a committed link is refused), and `latest` must hold a run id, so a repository cannot point reports or gates at a forged run.
 - Interrupted runs are marked partial and inconclusive.
-- Exceptions need a justification, an owner and an expiry; high and critical accepted risks are listed as conditions.
+- Exceptions need a justification, an owner and an expiry; high and critical findings they set aside, as accepted risks or false positives, are listed as conditions. Reviews still cannot dismiss a tool finding: only an exception in `releaseguard.yaml` can, which shows in the diff. `releaseguard accept` writes one for a single finding and is not exposed over MCP; the skills tell agents to suggest it, never to run it.
 - Suppression files committed in the repository (`.gitleaks.toml`, `.semgrepignore`, `.trivyignore`, `.hadolint.yaml`, `zizmor.yml`, `osv-scanner.toml` and similar) are honored by scanners and listed in the decision's limits so reviewers can inspect them.
 - Every decision carries its limits: revision, scope, policy, tools that ran.
 

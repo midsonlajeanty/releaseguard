@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -18,21 +19,23 @@ import (
 )
 
 type Options struct {
-	Root        string
-	ConfigPath  string
-	Profile     string
-	Selection   []string
-	Permissions model.Permissions
-	Concurrency int
-	Timeout     time.Duration
-	Baseline    string
-	Progress    func(Event)
-	ManagedDirs []string
-	Release     tools.ReleaseFiles
-	GitHubRepo  string
-	Coverage    []string
-	Image       string
-	Private     bool
+	Root           string
+	ConfigPath     string
+	Profile        string
+	Selection      []string
+	Permissions    model.Permissions
+	Concurrency    int
+	Timeout        time.Duration
+	Baseline       string
+	Progress       func(Event)
+	ManagedDirs    []string
+	Release        tools.ReleaseFiles
+	GitHubRepo     string
+	Coverage       []string
+	Image          string
+	Private        bool
+	Exclude        []string
+	IncludeIgnored bool
 }
 
 type Event struct {
@@ -98,6 +101,7 @@ func BuildPlan(ctx context.Context, opts Options) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	cfg.Exclude = append(cfg.Exclude, opts.Exclude...)
 	eff, err := policy.Resolve(opts.Profile, cfg)
 	if err != nil {
 		return nil, err
@@ -105,7 +109,7 @@ func BuildPlan(ctx context.Context, opts Options) (*Plan, error) {
 	if cfg.Network == model.NetworkOff {
 		opts.Permissions.Network = model.NetworkOff
 	}
-	profile, err := discovery.Discover(root, discovery.Options{Exclude: cfg.Exclude})
+	profile, err := discovery.Discover(root, discovery.Options{Exclude: cfg.Exclude, IncludeIgnored: opts.IncludeIgnored})
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +255,7 @@ func (p *Plan) planControl(ctx context.Context, pc *PlannedControl, profile mode
 			res := tools.Resolve(ctx, def, p.opts.ManagedDirs...)
 			pt := PlannedTool{ID: id, Definition: def, Path: res.Path, Version: res.Version, Run: res.Found, adapter: adapter}
 			if !res.Found {
-				pt.Reason = "not installed"
+				pt.Reason = cmp.Or(res.Problem, "not installed")
 			}
 			p.Tools = append(p.Tools, pt)
 			idx = len(p.Tools) - 1

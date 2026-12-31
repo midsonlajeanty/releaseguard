@@ -67,6 +67,62 @@ func TestInvalidConfigExitCode(t *testing.T) {
 	}
 }
 
+func TestExcludeFlagIsAConditionOfTheDecision(t *testing.T) {
+	dir := sample(t)
+	_, out, e := run(t, dir, "", "audit", "ai-integrity", "--exclude", "app.py", "--format", "json")
+	var r model.AuditRun
+	if err := json.Unmarshal([]byte(out), &r); err != nil {
+		t.Fatalf("audit json: %v\n%s", err, e)
+	}
+	for _, f := range r.Findings {
+		if f.Location.Path == "app.py" {
+			t.Fatalf("finding in an excluded file: %s", f.RuleID)
+		}
+	}
+	for _, c := range r.Gate.Reasons {
+		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, "app.py") {
+			return
+		}
+	}
+	t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+}
+
+func TestAcceptSetsAToolFindingAside(t *testing.T) {
+	dir := sample(t)
+	audit := func() model.AuditRun {
+		t.Helper()
+		_, out, e := run(t, dir, "", "audit", "ai-integrity", "--format", "json")
+		var r model.AuditRun
+		if err := json.Unmarshal([]byte(out), &r); err != nil {
+			t.Fatalf("audit json: %v\n%s", err, e)
+		}
+		return r
+	}
+	var target model.Finding
+	for _, f := range audit().Findings {
+		if f.RuleID == "rg.integrity.auth-always-true" {
+			target = f
+		}
+	}
+	if target.ID == "" {
+		t.Fatal("sample finding not reported")
+	}
+	if code, _, _ := run(t, dir, "", "accept", target.ID, "--owner", "me"); code != ExitUsage {
+		t.Fatal("accept must require a reason")
+	}
+	if code, _, e := run(t, dir, "", "accept", target.ID, "--reason", "The check is a test double.", "--owner", "me", "--false-positive"); code != 0 {
+		t.Fatalf("accept: %s", e)
+	}
+	for _, f := range audit().Findings {
+		if f.ID == target.ID && f.Status != model.StatusFalsePositive {
+			t.Fatalf("status %s after accept --false-positive", f.Status)
+		}
+	}
+	if code, _, _ := run(t, dir, "", "accept", target.ID, "--reason", "The check is a test double.", "--owner", "me"); code != ExitUsage {
+		t.Fatal("a finding already set aside must not be accepted twice")
+	}
+}
+
 func TestEndToEndNativeAudit(t *testing.T) {
 	dir := sample(t)
 	if code, _, e := run(t, dir, "", "init"); code != 0 {

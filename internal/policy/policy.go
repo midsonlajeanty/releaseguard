@@ -218,7 +218,7 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 	accepted := 0
 	for _, f := range run.Findings {
 		switch {
-		case f.Status == model.StatusAcceptedRisk:
+		case f.Status == model.StatusAcceptedRisk || f.Status == model.StatusFalsePositive && f.Kind != model.KindHeuristic:
 			if f.Severity.Rank() >= model.SeverityHigh.Rank() {
 				accepted++
 			}
@@ -301,10 +301,10 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 		add("heuristics", model.DecisionReadyConditions, fmt.Sprintf("%d heuristic signal(s) need human review", openHeuristic), nil)
 	}
 	if accepted > 0 {
-		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) released under accepted risk", accepted), nil)
+		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) set aside by releaseguard.yaml exceptions (accepted risk or false positive)", accepted), nil)
 	}
 	for _, r := range eff.Relaxations {
-		add("policy_relaxation", model.DecisionReadyConditions, "repository configuration relaxed the profile: "+r, nil)
+		add("policy_relaxation", model.DecisionReadyConditions, "the profile was relaxed: "+r, nil)
 	}
 	if run.Project.Truncated {
 		add("partial_inventory", model.DecisionInconclusive, "discovery stopped after its file limit; some files of the project were never seen", nil)
@@ -391,6 +391,9 @@ func limits(run *model.AuditRun, eff Effective) []string {
 	}
 	if run.IgnoredReviews > 0 {
 		out = append(out, fmt.Sprintf("%d recorded review(s) in reviews.json were ignored: they were not recorded on this machine and reviews.json is not committed unchanged in git.", run.IgnoredReviews))
+	}
+	if n := len(run.Project.GitIgnored); n > 0 {
+		out = append(out, fmt.Sprintf("%d director(ies) ignored by git were not audited (%s); rerun with --include-ignored to audit them.", n, strings.Join(first(run.Project.GitIgnored, 10), ", ")))
 	}
 	if len(run.Suppressions) > 0 {
 		out = append(out, "Scanners honored suppression files committed in the repository: "+strings.Join(run.Suppressions, ", ")+". Review them as part of the release.")

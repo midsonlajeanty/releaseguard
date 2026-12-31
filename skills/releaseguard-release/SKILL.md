@@ -61,7 +61,8 @@ examine is INCONCLUSIVE.
 
 Risk acceptance belongs to the owner, through `exceptions` in
 `releaseguard.yaml` with justification and owner. Accepted high or critical
-risks remain conditions in the gate. Never add exceptions yourself.
+risks remain conditions in the gate. Never add exceptions yourself and never
+run `releaseguard accept`: give the owner the command for each finding instead.
 
 ## 4. Release notes
 

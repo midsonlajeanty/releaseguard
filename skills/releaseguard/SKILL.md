@@ -50,7 +50,9 @@ and recorded reviews, then evaluates a policy gate.
    package manager.
 8. **Never relax the policy.** Risk acceptances (`exceptions` in
    `releaseguard.yaml`) and threshold changes are owner decisions. Do not add
-   them yourself.
+   them yourself and never run `releaseguard accept`. For a tool finding you
+   believe is a false positive, give the user the evidence and the command to
+   run: `releaseguard accept <RGF-id> --false-positive --reason "..." --owner <name>`.
 
 ## Workflow
 
@@ -110,6 +112,7 @@ compliance, documentation.
 | Infrastructure, CI/CD | `releaseguard audit infrastructure dependencies` |
 | Privacy, licensing, docs | `releaseguard audit compliance documentation` |
 | Private project (no open-source checks) | `releaseguard audit --private` |
+| Leave generated files out for one run (shown as a condition) | `releaseguard audit --exclude 'dist/**'` |
 | Production go/no-go | `releaseguard audit --all --profile production` |
 | Dynamic checks on a user-authorized URL | `releaseguard audit pentest --target URL` |
 | Passive security checks of every linked page, on a user-authorized test URL | `releaseguard audit pentest --target URL --crawl` |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -209,6 +210,25 @@ func TestSetupOnlyGoTestFileNeedsNoAssertion(t *testing.T) {
 	}
 }
 
+func TestTestUsingAnAssertingHelperIsNotFlagged(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		"package.json":               `{"name":"x"}`,
+		"components/test/browser.ts": "export function sees(page, text) { expect(page.text()).toContain(text) }\n",
+		"components/button.test.ts":  "import { sees } from './test/browser'\ntest('renders', () => sees(page, 'OK'))\n",
+		"components/empty.test.ts":   "import { render } from './render'\ntest('renders', () => render())\n",
+		"components/render.ts":       "export const render = () => null\n",
+		"components/outside.test.ts": "import { sees } from '../../elsewhere/helper'\ntest('x', () => sees())\n",
+	})
+	var paths []string
+	for _, f := range runAll(t, root, prof)["rg.integrity.no-assertions"] {
+		paths = append(paths, f.Path)
+	}
+	slices.Sort(paths)
+	if !slices.Equal(paths, []string{"components/empty.test.ts", "components/outside.test.ts"}) {
+		t.Fatalf("flagged %v", paths)
+	}
+}
+
 func TestSearchEngineBasicsInPageDocuments(t *testing.T) {
 	root, prof := project(t, map[string]string{
 		"public/index.html":         "<!doctype html>\n<html lang=\"en\">\n<head><meta name=\"robots\" content=\"noindex, nofollow\"></head><body></body></html>\n",
@@ -233,5 +253,15 @@ func TestSearchEngineBasicsInPageDocuments(t *testing.T) {
 	got = runAll(t, root, prof)
 	if len(got["rg.seo.no-robots"])+len(got["rg.seo.no-sitemap"]) != 0 {
 		t.Errorf("robots.txt naming a sitemap: %+v %+v", got["rg.seo.no-robots"], got["rg.seo.no-sitemap"])
+	}
+	root, prof = project(t, map[string]string{
+		"layouts/_default/baseof.html": "<!doctype html>\n<html><head>{{ partial \"head.html\" . }}</head><body>{{ block \"main\" . }}{{ end }}</body></html>\n",
+		"hugo.toml":                    "baseURL = 'https://example.invalid/'\nenableRobotsTXT = true\n",
+	})
+	got = runAll(t, root, prof)
+	for _, rule := range []string{"rg.seo.no-title", "rg.seo.no-meta-description", "rg.seo.no-robots", "rg.seo.no-sitemap"} {
+		if len(got[rule]) != 0 {
+			t.Errorf("Hugo site with a head partial and robots enabled: %s %+v", rule, got[rule])
+		}
 	}
 }

@@ -173,6 +173,8 @@ type auditFlags struct {
 	release     tools.ReleaseFiles
 	githubRepo  string
 	private     bool
+	exclude     multiFlag
+	withIgnored bool
 	coverage    multiFlag
 	image       string
 	fuzzAPI     bool
@@ -206,6 +208,8 @@ func (f *auditFlags) bind(fs *flag.FlagSet) {
 	fs.StringVar(&f.image, "image", "", "name of a container image built on this machine: check the packages of its system for known vulnerabilities (Trivy); never pulled")
 	fs.Var(&f.coverage, "coverage", "coverage report written by the tests: Cobertura, LCOV, JaCoCo XML or Go cover profile (repeatable)")
 	fs.BoolVar(&f.private, "private", false, "audit as a private project: skip open-source collaboration checks (branch protection and code review on GitHub, LICENSE, SECURITY.md)")
+	fs.Var(&f.exclude, "exclude", "leave files matching this glob out of every check (repeatable, ** supported); listed in the gate as a relaxation")
+	fs.BoolVar(&f.withIgnored, "include-ignored", false, "also audit the directories git ignores (build output, local docs builds), left out by default")
 	fs.StringVar(&f.githubRepo, "github-repo", "", "OWNER/NAME: also check its branch protection, reviews and signed releases on GitHub (Scorecard); needs a read-only token in GITHUB_AUTH_TOKEN")
 	fs.StringVar(&f.release.Dir, "release-files", "", "folder with the files to publish: check their Sigstore signatures (Cosign); needs --signer")
 	fs.StringVar(&f.release.Signer, "signer", "", "with --release-files, who must have signed: an email address or the URL of a CI workflow; * matches any text")

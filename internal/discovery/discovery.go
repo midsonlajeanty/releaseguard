@@ -63,7 +63,8 @@ const (
 )
 
 type Options struct {
-	Exclude []string
+	Exclude        []string
+	IncludeIgnored bool
 }
 
 func Discover(root string, opts Options) (model.ProjectProfile, error) {
@@ -84,6 +85,9 @@ func Discover(root string, opts Options) (model.ProjectProfile, error) {
 		files:  map[string][]string{},
 		sets:   map[string]map[string]bool{},
 	}
+	if !opts.IncludeIgnored {
+		d.gitIgnored = gitIgnoredDirs(abs)
+	}
 	if err := d.walk(); err != nil {
 		return model.ProjectProfile{}, err
 	}
@@ -100,6 +104,7 @@ type discoverer struct {
 	components []model.Component
 	count      int
 	truncated  bool
+	gitIgnored []string
 }
 
 func (d *discoverer) add(set, value string) {
@@ -126,7 +131,7 @@ func (d *discoverer) walk() error {
 		rel, _ := filepath.Rel(d.root, p)
 		rel = filepath.ToSlash(rel)
 		if entry.IsDir() {
-			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude)) {
+			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude) || slices.Contains(d.gitIgnored, rel)) {
 				return filepath.SkipDir
 			}
 			d.classifyDir(rel, entry.Name())
@@ -162,7 +167,7 @@ func (d *discoverer) classifyDir(rel, name string) {
 }
 
 var composeName = regexp.MustCompile(`^(docker-)?compose(\.[\w-]+)?\.ya?ml$`)
-var crawlerName = regexp.MustCompile(`^(robots\.(txt|[cm]?[jt]sx?)|sitemaps?([._-][\w.-]*)?\.(xml|[cm]?[jt]sx?|py|php|rb))$`)
+var crawlerName = regexp.MustCompile(`^(robots\.(txt|[cm]?[jt]sx?)|sitemaps?([._-][\w.-]*)?\.(xml|[cm]?[jt]sx?|py|php|rb)|hugo\.(toml|ya?ml|json))$`)
 
 var testNamePattern = regexp.MustCompile(`(?i)(^test_.*\.py$|_test\.(py|go|rb|exs)$|\.(test|spec)\.[cm]?[jt]sx?$|Tests?\.(java|kt|cs|php|swift)$|_spec\.rb$|_test\.dart$)`)
 
@@ -354,6 +359,25 @@ func (d *discoverer) detectPostgres(abs string) {
 	}
 }
 
+func (d *discoverer) lockfiles(eco, dir string) []string {
+	for at := dir; ; at = path.Dir(at) {
+		var found []string
+		for _, lf := range lockfilesByEcosystem[eco] {
+			if (at == dir || workspaceLockfiles[lf]) && fileExists(filepath.Join(d.root, filepath.FromSlash(at), lf)) {
+				found = append(found, path.Join(at, lf))
+			}
+		}
+		if len(found) > 0 || at == "." {
+			return found
+		}
+	}
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
 func isMigration(rel, name string) bool {
 	if flywayMigration.MatchString(name) {
 		return true
@@ -516,21 +540,19 @@ func (d *discoverer) detectManifest(abs, rel, name string) {
 		}
 	}
 	comp := model.Component{Path: dir, Ecosystem: eco, Manifest: rel, PackageManager: pm, Runtime: runtime, Dependencies: len(deps)}
-	for _, lf := range lockfilesByEcosystem[eco] {
-		if _, err := os.Stat(filepath.Join(d.root, filepath.FromSlash(dir), lf)); err == nil {
-			comp.Lockfiles = append(comp.Lockfiles, path.Join(dir, lf))
-			switch lf {
-			case "yarn.lock":
-				comp.PackageManager = "yarn"
-			case "pnpm-lock.yaml":
-				comp.PackageManager = "pnpm"
-			case "bun.lock", "bun.lockb":
-				comp.PackageManager = "bun"
-			case "uv.lock":
-				comp.PackageManager = "uv"
-			case "poetry.lock":
-				comp.PackageManager = "poetry"
-			}
+	for _, lf := range d.lockfiles(eco, dir) {
+		comp.Lockfiles = append(comp.Lockfiles, lf)
+		switch path.Base(lf) {
+		case "yarn.lock":
+			comp.PackageManager = "yarn"
+		case "pnpm-lock.yaml":
+			comp.PackageManager = "pnpm"
+		case "bun.lock", "bun.lockb":
+			comp.PackageManager = "bun"
+		case "uv.lock":
+			comp.PackageManager = "uv"
+		case "poetry.lock":
+			comp.PackageManager = "poetry"
 		}
 	}
 	frameworks, kinds := map[string]bool{}, map[string]bool{}
@@ -700,6 +722,7 @@ func (d *discoverer) profile() model.ProjectProfile {
 		Name:           filepath.Base(d.root),
 		Root:           d.root,
 		Truncated:      d.truncated,
+		GitIgnored:     d.gitIgnored,
 		Components:     d.components,
 		Infrastructure: d.list("infra"),
 		CI:             d.list("ci"),
