@@ -167,7 +167,7 @@ Limits: Semgrep skips files that contain none of the patterns it looks for, so i
 - Offline runs fail on vulnerability data: run `releaseguard tools update-db` once with network access, then audit with `--offline`. golangci-lint can still fail offline when it has to download modules (see [docs/SUPPORT-MATRIX.md](SUPPORT-MATRIX.md)).
 - A run was interrupted: the decision is `INCONCLUSIVE` and the partial run is kept. Run the audit again; nothing needs to be cleaned up.
 - A recorded review is not applied: reviews count only on the machine that recorded them and only for the revision they were recorded on. A commit that changes nothing outside `.releaseguard/` keeps them; any other commit or file edit voids them: review again. Ignored reviews are listed in the gate limits.
-- `gate` says a run was not made on this machine: runs are sealed with `machine.key` when saved, so a run copied from CI, from another machine or made with 0.5.1 or earlier cannot be gated as the latest run. Run `releaseguard audit` again, or pass `--run <id>` to read it anyway.
+- A command says a run was not made on this machine: runs are sealed with `machine.key` when saved, so a run copied from CI, from another machine or made with 0.5.1 or earlier cannot be read by its id or as the latest run (`gate`, `report`, `findings`, `accept`, `--baseline` and the MCP tools). Run `releaseguard audit` again, or pass the path of its `run.json` to `--run` to read it anyway.
 
 ## Dependency licenses
 

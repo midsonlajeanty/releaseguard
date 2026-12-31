@@ -183,6 +183,14 @@ func (p Profile) IsMandatory(slug string) bool {
 }
 
 // Reevaluate judges a stored run under another policy; mandatory audits that the run left out count as missing.
+// ResolveForRun keeps the exclusions the run was made with, so --exclude stays a condition when the run is evaluated again.
+func ResolveForRun(name string, cfg *config.Config, run *model.AuditRun) (Effective, error) {
+	if run.Project.Excluded != nil {
+		cfg.Exclude = run.Project.Excluded
+	}
+	return Resolve(name, cfg)
+}
+
 func Reevaluate(run *model.AuditRun, eff Effective, now time.Time) {
 	for i := range run.Audits {
 		run.Audits[i].Mandatory = run.Audits[i].Selected && eff.IsMandatory(run.Audits[i].Slug)

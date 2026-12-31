@@ -79,12 +79,26 @@ func TestExcludeFlagIsAConditionOfTheDecision(t *testing.T) {
 			t.Fatalf("finding in an excluded file: %s", f.RuleID)
 		}
 	}
-	for _, c := range r.Gate.Reasons {
-		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, "app.py") {
-			return
+	if !relaxes(r.Gate, "app.py") {
+		t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+	}
+	_, out, e = run(t, dir, "", "gate", "--profile", "production", "--format", "json")
+	var g model.GateResult
+	if err := json.Unmarshal([]byte(out), &g); err != nil {
+		t.Fatalf("gate json: %v\n%s", err, e)
+	}
+	if !relaxes(g, "app.py") {
+		t.Fatalf("gate --profile dropped the --exclude condition: %+v", g.Reasons)
+	}
+}
+
+func relaxes(g model.GateResult, path string) bool {
+	for _, c := range g.Reasons {
+		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, path) {
+			return true
 		}
 	}
-	t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+	return false
 }
 
 func TestAcceptSetsAToolFindingAside(t *testing.T) {
@@ -326,6 +340,27 @@ func TestGateRefusesARunNotSealedHere(t *testing.T) {
 	t.Setenv("RELEASEGUARD_HOME", t.TempDir())
 	if code, _, e := run(t, dir, "", "gate"); code == 0 || !strings.Contains(e, "not made on this machine") {
 		t.Fatalf("gate on a run sealed elsewhere: %d %s", code, e)
+	}
+}
+
+func TestReadCommandsRefuseARunNotSealedHereUnlessGivenByPath(t *testing.T) {
+	dir := sample(t)
+	if code, _, e := run(t, dir, "", "audit", "ai-integrity"); code != 0 {
+		t.Fatalf("audit: %d %s", code, e)
+	}
+	id, err := os.ReadFile(filepath.Join(dir, ".releaseguard", "latest"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("RELEASEGUARD_HOME", t.TempDir())
+	for _, ref := range []string{"latest", strings.TrimSpace(string(id))} {
+		if code, _, e := run(t, dir, "", "findings", "--run", ref); code == 0 || !strings.Contains(e, "not made on this machine") {
+			t.Fatalf("findings --run %s on a run sealed elsewhere: %d %s", ref, code, e)
+		}
+	}
+	path := filepath.Join(dir, ".releaseguard", "runs", strings.TrimSpace(string(id)), "run.json")
+	if code, _, e := run(t, dir, "", "findings", "--run", path); code != 0 {
+		t.Fatalf("findings with an explicit run.json path: %d %s", code, e)
 	}
 }
 

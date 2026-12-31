@@ -139,6 +139,11 @@ func TestWorkspaceMembersUseTheRootLockfile(t *testing.T) {
 		"tools/gen/go.mod":      "module example.com/gen\n\ngo 1.22\n\nrequire golang.org/x/text v0.14.0\n",
 		"go.sum":                "",
 		"apps/web/src/index.ts": "export {}\n",
+		"scripts/package.json":  `{"dependencies":{"left-pad":"1.0.0"}}`,
+		"Cargo.toml":            "[workspace]\nmembers = [\n  \"crates/*\",\n]\n",
+		"Cargo.lock":            "",
+		"crates/a/Cargo.toml":   "[package]\nname = \"a\"\n",
+		"other/b/Cargo.toml":    "[package]\nname = \"b\"\n",
 	})
 	p, err := Discover(root, Options{})
 	if err != nil {
@@ -149,6 +154,14 @@ func TestWorkspaceMembersUseTheRootLockfile(t *testing.T) {
 		case "apps/web/package.json":
 			if !slices.Equal(c.Lockfiles, []string{"bun.lock"}) || c.PackageManager != "bun" {
 				t.Errorf("workspace member must use the root bun.lock: %+v", c)
+			}
+		case "crates/a/Cargo.toml":
+			if !slices.Equal(c.Lockfiles, []string{"Cargo.lock"}) {
+				t.Errorf("cargo workspace member must use the root Cargo.lock: %+v", c)
+			}
+		case "scripts/package.json", "other/b/Cargo.toml":
+			if len(c.Lockfiles) != 0 {
+				t.Errorf("a package outside the declared workspace is not locked by the root lockfile: %+v", c)
 			}
 		case "tools/gen/go.mod":
 			if len(c.Lockfiles) != 0 {

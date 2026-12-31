@@ -122,6 +122,11 @@ func (s Store) Load(ref string) (*model.AuditRun, error) {
 	if want != "" && run.RunID != want {
 		return nil, fmt.Errorf("%s names run %q, not the run of its directory", path, run.RunID)
 	}
+	if want != "" {
+		if err := checkSeal(s.RunDir(want), data, want); err != nil {
+			return nil, err
+		}
+	}
 	return &run, nil
 }
 
@@ -192,12 +197,20 @@ func CheckCurrent(ctx context.Context, root string, run *model.AuditRun) error {
 	if err != nil {
 		return err
 	}
-	seal, _ := readStateFile(filepath.Join(dir, "run.seal"), maxLatestSize)
-	if !hmac.Equal(seal, []byte(sealBytes(data))) {
-		return fmt.Errorf("run %s was not made on this machine (no valid seal): run releaseguard audit, or pass --run to read it anyway", run.RunID)
+	if err := checkSeal(dir, data, run.RunID); err != nil {
+		return err
 	}
 	if now := Revision(ctx, root); now.Key() != run.Revision.Key() {
 		return fmt.Errorf("run %s was made on revision %s, but the project is now at %s: run releaseguard audit again, or pass --run to read an older run", run.RunID, run.Revision.String(), now.String())
+	}
+	return nil
+}
+
+// checkSeal refuses run files this machine did not write: a run committed or shipped in the repository must not stand in for an audit.
+func checkSeal(dir string, data []byte, id string) error {
+	seal, _ := readStateFile(filepath.Join(dir, "run.seal"), maxLatestSize)
+	if !hmac.Equal(seal, []byte(sealBytes(data))) {
+		return fmt.Errorf("run %s was not made on this machine (no valid seal): run releaseguard audit, or pass the path of its run.json to read it anyway", id)
 	}
 	return nil
 }

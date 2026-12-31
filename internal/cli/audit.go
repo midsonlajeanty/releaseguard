@@ -376,7 +376,7 @@ func cmdGate(ctx context.Context, a *App, g *globals, args []string) error {
 		if err != nil {
 			return err
 		}
-		eff, err := policy.Resolve(*profile, cfg)
+		eff, err := policy.ResolveForRun(*profile, cfg, run)
 		if err != nil {
 			return usageErr("%v", err)
 		}

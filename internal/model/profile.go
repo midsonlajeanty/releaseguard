@@ -41,6 +41,7 @@ type ProjectProfile struct {
 	Traits         []string            `json:"traits"`
 	Truncated      bool                `json:"truncated,omitempty"`
 	GitIgnored     []string            `json:"git_ignored,omitempty"`
+	Excluded       []string            `json:"excluded,omitempty"`
 	Files          map[string][]string `json:"-"`
 }
 
