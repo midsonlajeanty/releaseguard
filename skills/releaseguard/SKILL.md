@@ -50,7 +50,9 @@ and recorded reviews, then evaluates a policy gate.
    package manager.
 8. **Never relax the policy.** Risk acceptances (`exceptions` in
    `releaseguard.yaml`) and threshold changes are owner decisions. Do not add
-   them yourself.
+   them yourself and never run `releaseguard accept`. For a tool finding you
+   believe is a false positive, give the user the evidence and the command to
+   run: `releaseguard accept <RGF-id> --false-positive --reason "..." --owner <name>`.
 
 ## Workflow
 

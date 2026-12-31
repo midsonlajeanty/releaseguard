@@ -18,6 +18,7 @@ Installation and a quick start are in the [README](https://github.com/midsonlaje
 | `fix-plan` | Remediation plan; never changes code |
 | `verify` | Compare a new run with a previous one |
 | `record` | Record an agent or human review of contextual controls |
+| `accept <finding-id>` | Owner decision: add an exception for one finding to `releaseguard.yaml`; `--reason`, `--owner`, `--expires` (default 90 days), `--false-positive` |
 | `tools list\|install\|update\|update-db\|uninstall` | Manage scanners and the offline vulnerability database |
 | `policy list\|show\|validate` | Profiles and configuration validation |
 | `catalog` | Print the audit catalog (Markdown or JSON) |
@@ -116,7 +117,7 @@ exceptions:
     expires: 2027-03-31
 ```
 
-The file is validated strictly (unknown keys are errors). Every exception needs a justification, an owner and an expiry date; expired exceptions stop applying. When several tools report the same line, the merged finding is accepted only if every rule behind it is accepted, or if an exception names its fingerprint (a finding id, or at least 12 characters of the fingerprint). Accepted high or critical risks are listed as conditions of the decision. Paths under `exclude` and mandatory audits left out are conditions of the decision too. `reports.output` must stay inside the project; use `--out` for another directory. JSON Schema: [schemas/releaseguard.schema.json](https://github.com/midsonlajeanty/releaseguard/blob/main/schemas/releaseguard.schema.json).
+The file is validated strictly (unknown keys are errors). Every exception needs a justification, an owner and an expiry date; expired exceptions stop applying. When several tools report the same line, the merged finding is accepted only if every rule behind it is accepted, or if an exception names its fingerprint (a finding id, or at least 12 characters of the fingerprint). An exception with `false_positive: true` marks the finding `false_positive` (the tool is wrong) instead of `accepted_risk` (the risk is real and accepted). `releaseguard accept <finding-id>` writes an exception for that one finding, keeping the comments of the file; commit it so reviewers see it. High or critical findings set aside either way are listed as conditions of the decision. Paths under `exclude` and mandatory audits left out are conditions of the decision too. `reports.output` must stay inside the project; use `--out` for another directory. JSON Schema: [schemas/releaseguard.schema.json](https://github.com/midsonlajeanty/releaseguard/blob/main/schemas/releaseguard.schema.json).
 
 ## Environment variables
 
