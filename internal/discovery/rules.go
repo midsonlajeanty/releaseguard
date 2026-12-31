@@ -169,6 +169,9 @@ var frameworkRules = map[string][]frameworkRule{
 	},
 }
 
+// A workspace keeps one lockfile at its root for every member package.
+var workspaceLockfiles = map[string]bool{"package-lock.json": true, "yarn.lock": true, "pnpm-lock.yaml": true, "bun.lock": true, "bun.lockb": true, "deno.lock": true, "Cargo.lock": true, "uv.lock": true}
+
 var lockfilesByEcosystem = map[string][]string{
 	"npm":       {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "deno.lock"},
 	"pypi":      {"poetry.lock", "uv.lock", "Pipfile.lock", "pdm.lock", "requirements.lock"},

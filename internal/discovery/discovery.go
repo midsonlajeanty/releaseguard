@@ -359,6 +359,25 @@ func (d *discoverer) detectPostgres(abs string) {
 	}
 }
 
+func (d *discoverer) lockfiles(eco, dir string) []string {
+	for at := dir; ; at = path.Dir(at) {
+		var found []string
+		for _, lf := range lockfilesByEcosystem[eco] {
+			if (at == dir || workspaceLockfiles[lf]) && fileExists(filepath.Join(d.root, filepath.FromSlash(at), lf)) {
+				found = append(found, path.Join(at, lf))
+			}
+		}
+		if len(found) > 0 || at == "." {
+			return found
+		}
+	}
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
 func isMigration(rel, name string) bool {
 	if flywayMigration.MatchString(name) {
 		return true
@@ -521,21 +540,19 @@ func (d *discoverer) detectManifest(abs, rel, name string) {
 		}
 	}
 	comp := model.Component{Path: dir, Ecosystem: eco, Manifest: rel, PackageManager: pm, Runtime: runtime, Dependencies: len(deps)}
-	for _, lf := range lockfilesByEcosystem[eco] {
-		if _, err := os.Stat(filepath.Join(d.root, filepath.FromSlash(dir), lf)); err == nil {
-			comp.Lockfiles = append(comp.Lockfiles, path.Join(dir, lf))
-			switch lf {
-			case "yarn.lock":
-				comp.PackageManager = "yarn"
-			case "pnpm-lock.yaml":
-				comp.PackageManager = "pnpm"
-			case "bun.lock", "bun.lockb":
-				comp.PackageManager = "bun"
-			case "uv.lock":
-				comp.PackageManager = "uv"
-			case "poetry.lock":
-				comp.PackageManager = "poetry"
-			}
+	for _, lf := range d.lockfiles(eco, dir) {
+		comp.Lockfiles = append(comp.Lockfiles, lf)
+		switch path.Base(lf) {
+		case "yarn.lock":
+			comp.PackageManager = "yarn"
+		case "pnpm-lock.yaml":
+			comp.PackageManager = "pnpm"
+		case "bun.lock", "bun.lockb":
+			comp.PackageManager = "bun"
+		case "uv.lock":
+			comp.PackageManager = "uv"
+		case "poetry.lock":
+			comp.PackageManager = "poetry"
 		}
 	}
 	frameworks, kinds := map[string]bool{}, map[string]bool{}
