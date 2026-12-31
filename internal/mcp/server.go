@@ -282,7 +282,7 @@ func (s *server) call(ctx context.Context, name string, raw json.RawMessage) (st
 			if err != nil {
 				return "", err
 			}
-			eff, err := policy.Resolve(a.Profile, cfg)
+			eff, err := policy.ResolveForRun(a.Profile, cfg, run)
 			if err != nil {
 				return "", err
 			}

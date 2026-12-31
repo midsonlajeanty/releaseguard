@@ -79,12 +79,26 @@ func TestExcludeFlagIsAConditionOfTheDecision(t *testing.T) {
 			t.Fatalf("finding in an excluded file: %s", f.RuleID)
 		}
 	}
-	for _, c := range r.Gate.Reasons {
-		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, "app.py") {
-			return
+	if !relaxes(r.Gate, "app.py") {
+		t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+	}
+	_, out, e = run(t, dir, "", "gate", "--profile", "production", "--format", "json")
+	var g model.GateResult
+	if err := json.Unmarshal([]byte(out), &g); err != nil {
+		t.Fatalf("gate json: %v\n%s", err, e)
+	}
+	if !relaxes(g, "app.py") {
+		t.Fatalf("gate --profile dropped the --exclude condition: %+v", g.Reasons)
+	}
+}
+
+func relaxes(g model.GateResult, path string) bool {
+	for _, c := range g.Reasons {
+		if c.Rule == "policy_relaxation" && strings.Contains(c.Message, path) {
+			return true
 		}
 	}
-	t.Fatalf("--exclude must be listed as a relaxation: %+v", r.Gate.Reasons)
+	return false
 }
 
 func TestAcceptSetsAToolFindingAside(t *testing.T) {

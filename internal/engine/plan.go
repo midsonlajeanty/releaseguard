@@ -113,6 +113,7 @@ func BuildPlan(ctx context.Context, opts Options) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	profile.Excluded = cfg.Exclude
 	if cfg.Project.Name != "" {
 		profile.Name = cfg.Project.Name
 	}
