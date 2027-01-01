@@ -31,7 +31,7 @@ ReleaseGuard is one Go binary. The engine is deterministic: the same revision, c
 | `internal/cli` | Commands, flags, exit codes, report files |
 | `internal/mcp` | JSON-RPC 2.0 over stdio, nine typed tools, unknown arguments refused |
 | `internal/model` | Versioned data model (`SchemaVersion`): findings, evidence, executions, controls, audits, scores, gate, run |
-| `internal/discovery` | Walks the tree without following symlinks, detects languages, manifests, lockfiles, frameworks, CI, IaC, OpenAPI, tests, traits; glob exclusions |
+| `internal/discovery` | Walks the tree without following symlinks, detects languages, manifests, lockfiles, frameworks, CI, IaC, OpenAPI, tests, traits; glob exclusions and files ignored by git |
 | `internal/catalog` | Embedded audit catalog (`data/audits.yaml`), validation, applicability conditions |
 | `internal/config` | `releaseguard.yaml` (strict YAML, size limit, validation, hash) and operator settings |
 | `internal/policy` | Profiles, repository adjustments recorded as relaxations, gate evaluation and decision limits |
@@ -47,6 +47,8 @@ ReleaseGuard is one Go binary. The engine is deterministic: the same revision, c
 | `internal/gitx` | The only way to run git: fsmonitor, hooks and repository filter drivers turned off |
 | `internal/benchmark` | Fixture benchmark (recall on planted flaws, false positives on clean probes) |
 | `internal/manifests` | Tests that keep the plugin manifests consistent (test only) |
+
+Outside the Go code, the GitHub Action (`action.yml`, `ci/github/status.sh`) sets the commit status and publishes the badge and card. Its inputs and permissions are in [INSTALL.md](INSTALL.md#badge-summary-card-and-commit-status).
 
 ## Pipeline
 
@@ -64,7 +66,7 @@ ReleaseGuard is one Go binary. The engine is deterministic: the same revision, c
 12. **States**: control state from tool status and findings (`FAIL` for an open non-heuristic finding of medium or higher, `WARNING` for low or heuristic, `PASS` when the tool ran cleanly, `ERROR`, `NOT_EXECUTED`, `SKIPPED`). Audit state aggregates its controls and says when it is partial.
 13. **Scores**: per audit `100 * exp(-penalty / 80)` with penalties critical 40, high 20, medium 7, low 2 (heuristic and low confidence halve the penalty, minor penalties capped at 20). Domain score is the mean of its audits that executed at least one control; the overall score is the weighted mean of domains with a score. Coverage is executed controls over applicable controls of selected audits.
 14. **Gate**: see below.
-15. **Store**: `run.json` is written atomically under `.releaseguard/runs/<id>/` with `run.seal`, `latest` points to it, and every reader refuses a run read by id or as `latest` without a valid seal (only an explicit path to a `run.json` skips the check), and the directory ignores itself in git except for `reviews.json`. A `.releaseguard` or `.releaseguard/runs` that is a link, and a `latest` that does not hold a run id, are refused.
+15. **Store**: `run.json` is written atomically under `.releaseguard/runs/<id>/` with `run.seal`, and `latest` points to it. Every reader refuses a run read by id or as `latest` without a valid seal; only an explicit path to a `run.json` skips the check. The directory ignores itself in git except for `reviews.json`. A `.releaseguard` or `.releaseguard/runs` that is a link, and a `latest` that does not hold a run id, are refused.
 
 ## Gate evaluation
 
