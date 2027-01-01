@@ -401,7 +401,7 @@ func limits(run *model.AuditRun, eff Effective) []string {
 		out = append(out, fmt.Sprintf("%d recorded review(s) in reviews.json were ignored: they were not recorded on this machine and reviews.json is not committed unchanged in git.", run.IgnoredReviews))
 	}
 	if n := len(run.Project.GitIgnored); n > 0 {
-		out = append(out, fmt.Sprintf("%d director(ies) ignored by git were not audited (%s); rerun with --include-ignored to audit them.", n, strings.Join(first(run.Project.GitIgnored, 10), ", ")))
+		out = append(out, fmt.Sprintf("%d path(s) ignored by git were not audited (%s); rerun with --include-ignored to audit them.", n, strings.Join(first(run.Project.GitIgnored, 10), ", ")))
 	}
 	if len(run.Suppressions) > 0 {
 		out = append(out, "Scanners honored suppression files committed in the repository: "+strings.Join(run.Suppressions, ", ")+". Review them as part of the release.")

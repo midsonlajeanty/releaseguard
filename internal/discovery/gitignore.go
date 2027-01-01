@@ -10,7 +10,7 @@ import (
 
 const maxGitIgnoredOutput = 1 << 20
 
-func gitIgnoredDirs(root string) []string {
+func gitIgnored(root string) []string {
 	ctx := context.Background()
 	g, ok := gitx.Open(ctx, root)
 	if !ok {
@@ -20,14 +20,14 @@ func gitIgnoredDirs(root string) []string {
 	if err != nil {
 		return nil
 	}
-	var dirs []string
+	var paths []string
 	for _, entry := range strings.Split(string(out), "\x00") {
-		dir, isDir := strings.CutSuffix(entry, "/")
-		if isDir && dir != "" && !InIgnoredDir(dir+"/x") && !ignoredDirs[path.Base(dir)] {
-			dirs = append(dirs, dir)
+		rel := strings.TrimSuffix(entry, "/")
+		if rel != "" && !InIgnoredDir(rel) && !ignoredDirs[path.Base(rel)] {
+			paths = append(paths, rel)
 		}
 	}
-	return dirs
+	return paths
 }
 
 func UnderGitIgnored(rel string, dirs []string) bool {

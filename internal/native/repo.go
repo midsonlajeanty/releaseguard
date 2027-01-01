@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -125,6 +126,7 @@ var (
 	sensitiveKey  = regexp.MustCompile(`(?i)(secret|password|passwd|token|api_?key|app_key|_key$|private|credential|database_url|dsn|signing|encryption)`)
 	dockerFrom    = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)`)
 	dockerUser    = regexp.MustCompile(`(?i)^\s*USER\s+(\S+)`)
+	copiesContext = regexp.MustCompile(`(?i)^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\./?\s`)
 	pipeToShell   = regexp.MustCompile(`(?i)(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b`)
 )
 
@@ -133,22 +135,10 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 	ignored := gitignorePatterns(rc.Root)
 	for _, rel := range rc.Profile.FilesOf("env") {
 		base := path.Base(rel)
-		if strings.Contains(base, "example") || strings.Contains(base, "sample") || strings.Contains(base, "template") || strings.HasSuffix(base, ".dist") {
+		if envTemplate(base) {
 			continue
 		}
-		content := readText(filepath.Join(rc.Root, filepath.FromSlash(rel)))
-		var keys []string
-		first := 0
-		for i, line := range splitLines(content) {
-			m := envAssignment.FindStringSubmatch(line)
-			if m == nil || !sensitiveKey.MatchString(m[1]) || strings.Trim(m[2], `"'`) == "" || strings.HasPrefix(m[2], "${") {
-				continue
-			}
-			keys = append(keys, m[1])
-			if first == 0 {
-				first = i + 1
-			}
-		}
+		keys, first := envSecrets(readText(filepath.Join(rc.Root, filepath.FromSlash(rel))))
 		if len(keys) == 0 {
 			continue
 		}
@@ -195,6 +185,9 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 				})
 			}
 		}
+		if i := slices.IndexFunc(lines, copiesContext.MatchString); i >= 0 {
+			out = append(out, envFilesInImage(rc, rel, i+1)...)
+		}
 		if lastFrom > 0 && (lastUser == "" || lastUser == "root" || lastUser == "0") {
 			out = append(out, tools.RawFinding{
 				RuleID: "rg.config.docker-root", Title: "Container runs as root", Severity: model.SeverityMedium, Confidence: model.ConfidenceHigh,
@@ -207,8 +200,61 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 	return finish("rg-config", out, nil), nil
 }
 
+// envFilesInImage reports env files left out of git that a Dockerfile copying its whole build context would still put in the image.
+func envFilesInImage(rc tools.RunContext, dockerfile string, copyLine int) []tools.RawFinding {
+	buildDir := path.Dir(dockerfile)
+	dockerignore := append(ignorePatterns(filepath.Join(rc.Root, filepath.FromSlash(buildDir), ".dockerignore")), ignorePatterns(filepath.Join(rc.Root, ".dockerignore"))...)
+	var out []tools.RawFinding
+	for _, rel := range rc.Profile.GitIgnored {
+		base := path.Base(rel)
+		inContext := buildDir == "." || strings.HasPrefix(rel, buildDir+"/")
+		if !envFile(base) || envTemplate(base) || !inContext || discovery.Excluded(strings.TrimPrefix(rel, buildDir+"/"), dockerignore) || discovery.Excluded(rel, dockerignore) {
+			continue
+		}
+		keys, _ := envSecrets(readText(filepath.Join(rc.Root, filepath.FromSlash(rel))))
+		if len(keys) == 0 {
+			continue
+		}
+		out = append(out, tools.RawFinding{
+			RuleID: "rg.config.env-file-in-image", Title: fmt.Sprintf("Environment file %s is ignored by git but %s copies it into the image", rel, dockerfile),
+			Description: "Sensitive keys with values: " + strings.Join(keys, ", "), Severity: model.SeverityHigh, Confidence: model.ConfidenceMedium,
+			Kind: model.KindDetected, Path: dockerfile, Line: copyLine, ControlID: "RG-05.C4", CWE: []string{"CWE-538"},
+			References:     []model.Reference{{Standard: "CWE", ID: "CWE-538"}},
+			Recommendation: "Add " + base + " to .dockerignore, or copy only the files the image needs.", Fingerprint: "env-in-image:" + dockerfile + ":" + rel,
+		})
+	}
+	return out
+}
+
+func envFile(base string) bool {
+	base = strings.ToLower(base)
+	return base == ".env" || strings.HasPrefix(base, ".env.")
+}
+
+func envTemplate(base string) bool {
+	return strings.Contains(base, "example") || strings.Contains(base, "sample") || strings.Contains(base, "template") || strings.HasSuffix(base, ".dist")
+}
+
+func envSecrets(content []byte) (keys []string, first int) {
+	for i, line := range splitLines(content) {
+		m := envAssignment.FindStringSubmatch(line)
+		if m == nil || !sensitiveKey.MatchString(m[1]) || strings.Trim(m[2], `"'`) == "" || strings.HasPrefix(m[2], "${") {
+			continue
+		}
+		keys = append(keys, m[1])
+		if first == 0 {
+			first = i + 1
+		}
+	}
+	return keys, first
+}
+
 func gitignorePatterns(root string) []string {
-	content := readText(filepath.Join(root, ".gitignore"))
+	return ignorePatterns(filepath.Join(root, ".gitignore"))
+}
+
+func ignorePatterns(file string) []string {
+	content := readText(file)
 	var out []string
 	for _, line := range splitLines(content) {
 		line = strings.TrimSpace(line)

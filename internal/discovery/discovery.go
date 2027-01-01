@@ -78,15 +78,19 @@ func Discover(root string, opts Options) (model.ProjectProfile, error) {
 		return model.ProjectProfile{}, &fs.PathError{Op: "discover", Path: abs, Err: fs.ErrInvalid}
 	}
 	d := &discoverer{
-		root:   abs,
-		opts:   opts,
-		langs:  map[string]int{},
-		traits: map[string]bool{},
-		files:  map[string][]string{},
-		sets:   map[string]map[string]bool{},
+		root:       abs,
+		opts:       opts,
+		langs:      map[string]int{},
+		traits:     map[string]bool{},
+		files:      map[string][]string{},
+		sets:       map[string]map[string]bool{},
+		ignoredSet: map[string]bool{},
 	}
 	if !opts.IncludeIgnored {
-		d.gitIgnored = gitIgnoredDirs(abs)
+		d.gitIgnored = gitIgnored(abs)
+		for _, rel := range d.gitIgnored {
+			d.ignoredSet[rel] = true
+		}
 	}
 	if err := d.walk(); err != nil {
 		return model.ProjectProfile{}, err
@@ -105,6 +109,7 @@ type discoverer struct {
 	count      int
 	truncated  bool
 	gitIgnored []string
+	ignoredSet map[string]bool
 }
 
 func (d *discoverer) add(set, value string) {
@@ -131,7 +136,7 @@ func (d *discoverer) walk() error {
 		rel, _ := filepath.Rel(d.root, p)
 		rel = filepath.ToSlash(rel)
 		if entry.IsDir() {
-			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude) || slices.Contains(d.gitIgnored, rel)) {
+			if rel != "." && (ignoredDirs[entry.Name()] || Excluded(rel, d.opts.Exclude) || d.ignoredSet[rel]) {
 				return filepath.SkipDir
 			}
 			d.classifyDir(rel, entry.Name())
@@ -140,7 +145,7 @@ func (d *discoverer) walk() error {
 		if entry.Type()&fs.ModeSymlink != 0 || !entry.Type().IsRegular() {
 			return nil
 		}
-		if Excluded(rel, d.opts.Exclude) {
+		if Excluded(rel, d.opts.Exclude) || d.ignoredSet[rel] {
 			return nil
 		}
 		d.count++
