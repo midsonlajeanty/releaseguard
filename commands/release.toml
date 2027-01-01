@@ -8,7 +8,7 @@ Arguments: {{args}}
 2. From `releaseguard gate --format json`, list mandatory agent controls NOT_EXECUTED. Review them with `file:line` evidence, record each review from `.releaseguard/`, then re-run the full audit.
 3. Evaluate `releaseguard gate --format json` again.
 
-Pass `--allow-exec` only if the user explicitly consents to running project code. Never record PASS to unblock a release; a scope you could not fully examine is INCONCLUSIVE. Do not modify code or the policy.
+Pass `--allow-exec` only if the user explicitly consents to running project code. Never record PASS to unblock a release; a scope you could not fully examine is INCONCLUSIVE. Do not modify code or the policy. Never run `releaseguard accept` or add exceptions to `releaseguard.yaml`: that is the owner's decision.
 
 Answer with release notes: decision, revision and run id, score, coverage, blockers, conditions, reviews recorded, not executed, what this decision does not cover, and the gate limits verbatim, including that READY is not a guarantee.
 """

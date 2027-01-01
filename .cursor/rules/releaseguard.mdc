@@ -41,3 +41,5 @@ on a narrow audit selection is not a release decision.
   `--yes` or `--allow-exec` without explicit consent.
 - Never send code or secrets to external services; never install tools with
   sudo (suggest `releaseguard tools install <tool>`).
+- Never run `releaseguard accept` or add exceptions to `releaseguard.yaml`:
+  risk acceptances and false positives are the owner's decision.
