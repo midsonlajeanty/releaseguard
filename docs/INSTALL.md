@@ -50,5 +50,33 @@ GitHub Actions, pinned to a commit:
     profile: standard
 ```
 
+### Badge, summary card and commit status
+
+The action can publish a badge and a summary card on every push to the default branch, and set a `releaseguard` status on every commit, pull requests included. Both are off by default because they need write permissions on that job:
+
+```yaml
+jobs:
+  releaseguard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@<commit-sha>
+        with:
+          persist-credentials: false
+      - uses: midsonlajeanty/releaseguard@<commit-sha>
+        with:
+          badges: true
+          status: true
+```
+
+The images go to the `releaseguard-badges` branch (input `badge-branch`), in a single commit replaced on each push. They carry only the decision, the scores, the coverage, open findings per severity, the policy, the revision and the date: never finding titles, paths or tool output. Then add them to the README:
+
+- public repository: `![ReleaseGuard](https://raw.githubusercontent.com/<owner>/<repo>/releaseguard-badges/badge.svg)` (and `card.svg`);
+- private repository: `![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)`, a relative link that GitHub serves to people who can read the repository. Not verified yet on a private repository.
+
+The status is `success` for `READY` and `READY WITH CONDITIONS`, `failure` for `BLOCKED` and `INCONCLUSIVE`, and `failure` for `READY WITH CONDITIONS` too when `strict: true`. It is skipped on pull requests from forks, whose token cannot write statuses. The HTML report shows both images and the Markdown to copy. Without the action, `releaseguard audit --report badge,card` writes `releaseguard-report.badge.svg` and `releaseguard-report.card.svg`.
+
 Templates for [GitLab CI](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/gitlab/releaseguard.gitlab-ci.yml) and [Jenkins](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/jenkins/Jenkinsfile).
 
