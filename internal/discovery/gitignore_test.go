@@ -2,6 +2,7 @@ package discovery
 
 import (
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"testing"
 )
@@ -20,17 +21,16 @@ func TestGitIgnoredDirectoriesAreLeftOut(t *testing.T) {
 		"apps/ui/debug.log":                "x\n",
 		"docs/site-guide/page.html":        "<!doctype html><html></html>\n",
 		".env":                             "DB_PASSWORD=x\n",
+		"site/.env":                        "DB_PASSWORD=x\n",
 	})
-	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}} {
-		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
-			t.Fatal(string(out))
-		}
-	}
+	git(t, root, "init", "-q")
+	git(t, root, "add", "-A")
+	git(t, root, "commit", "-qm", "init")
 	p, err := Discover(root, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{".env", "apps/ui/debug.log", "apps/ui/storybook-static", "site"}; !slices.Equal(p.GitIgnored, want) {
+	if want := []string{".env", "apps/ui/debug.log", "apps/ui/storybook-static", "site", "site/.env"}; !slices.Equal(p.GitIgnored, want) {
 		t.Fatalf("git ignored = %v, want %v", p.GitIgnored, want)
 	}
 	if len(p.FilesOf("env")) != 0 {
@@ -50,5 +50,31 @@ func TestGitIgnoredDirectoriesAreLeftOut(t *testing.T) {
 	}
 	if len(all.GitIgnored) != 0 || all.SourceFiles <= p.SourceFiles {
 		t.Errorf("--include-ignored must audit ignored directories: %d vs %d source files", all.SourceFiles, p.SourceFiles)
+	}
+}
+
+func TestIgnoreRulesOfAParentRepositoryLeaveNothingOut(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	parent := t.TempDir()
+	write(t, parent, map[string]string{".gitignore": "*\n!.gitignore\n", "project/app.py": "print(1)\n"})
+	git(t, parent, "init", "-q")
+	git(t, parent, "add", ".gitignore")
+	git(t, parent, "commit", "-qm", "init")
+	p, err := Discover(filepath.Join(parent, "project"), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.GitIgnored) != 0 || p.SourceFiles != 1 {
+		t.Fatalf("a project absent from the committed tree must be audited whole: ignored %v, %d source files", p.GitIgnored, p.SourceFiles)
+	}
+}
+
+func git(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	base := []string{"-C", dir, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"}
+	if out, err := exec.Command("git", append(base, args...)...).CombinedOutput(); err != nil {
+		t.Fatal(string(out))
 	}
 }
