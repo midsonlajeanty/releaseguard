@@ -16,6 +16,12 @@ check "$(rg_status_state READY_WITH_CONDITIONS true)" failure "conditions, stric
 check "$(rg_status_state BLOCKED false)" failure "BLOCKED"
 check "$(rg_status_state INCONCLUSIVE false)" failure "INCONCLUSIVE"
 check "$(rg_status_state "" false)" error "no decision"
+check "$(rg_status_state READY false failure)" failure "READY but the gate step failed"
+check "$(rg_status_state READY false success)" success "READY and the gate step passed"
+check "$(rg_publishable releaseguard-badges main)" yes "dedicated branch"
+check "$(rg_publishable main main)" no "default branch"
+check "$(rg_publishable "" main)" no "empty branch"
+check "$(rg_basic_auth abc)" "$(printf 'x-access-token:abc' | base64 | tr -d '\n')" "basic auth"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
