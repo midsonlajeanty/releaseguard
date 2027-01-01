@@ -138,3 +138,11 @@ func TestHTMLBadgesWithoutRepository(t *testing.T) {
 		t.Fatal("without a repository only the relative snippet is offered")
 	}
 }
+
+func TestHTMLBadgesKeepTheScopeSectionWhole(t *testing.T) {
+	out := render(t, HTML, svgRun(model.DecisionReady))
+	scope := strings.Index(out, "<h2>Scope of this decision</h2>")
+	if scope < 0 || !strings.HasPrefix(strings.TrimSpace(out[scope+len("<h2>Scope of this decision</h2>"):]), `<div class="limits">`) {
+		t.Fatal("the gate limits must follow the Scope heading directly")
+	}
+}
