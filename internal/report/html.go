@@ -1,7 +1,9 @@
 package report
 
 import (
+	"bytes"
 	_ "embed"
+	"encoding/base64"
 	"fmt"
 	"html/template"
 	"io"
@@ -21,7 +23,11 @@ type htmlView struct {
 		Audit   model.AuditResult
 		Control model.ControlResult
 	}
-	Evidence map[string]model.Evidence
+	Evidence        map[string]model.Evidence
+	BadgeURI        template.URL
+	CardURI         template.URL
+	RelativeSnippet string
+	AbsoluteSnippet string
 }
 
 var funcs = template.FuncMap{
@@ -71,7 +77,33 @@ func HTML(w io.Writer, run *model.AuditRun) error {
 	for _, e := range run.Evidence {
 		ev[e.ID] = e
 	}
-	return tmpl.Execute(w, htmlView{Run: run, Counts: stringCounts(run), Severities: []string{"critical", "high", "medium", "low", "info"}, NotExecuted: notExecuted(run), Evidence: ev})
+	view := htmlView{Run: run, Counts: stringCounts(run), Severities: []string{"critical", "high", "medium", "low", "info"}, NotExecuted: notExecuted(run), Evidence: ev}
+	var err error
+	if view.BadgeURI, err = svgURI(Badge, run); err != nil {
+		return err
+	}
+	if view.CardURI, err = svgURI(Card, run); err != nil {
+		return err
+	}
+	view.RelativeSnippet = badgeSnippet("../../raw/" + badgeBranch)
+	if run.Repository != "" {
+		view.AbsoluteSnippet = badgeSnippet("https://raw.githubusercontent.com/" + run.Repository + "/" + badgeBranch)
+	}
+	return tmpl.Execute(w, view)
+}
+
+const badgeBranch = "releaseguard-badges"
+
+func badgeSnippet(base string) string {
+	return "![ReleaseGuard](" + base + "/badge.svg)\n![ReleaseGuard](" + base + "/card.svg)"
+}
+
+func svgURI(render func(io.Writer, *model.AuditRun) error, run *model.AuditRun) (template.URL, error) {
+	var b bytes.Buffer
+	if err := render(&b, run); err != nil {
+		return "", err
+	}
+	return template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(b.Bytes())), nil //nolint:gosec // a data URI of an SVG this package rendered with escaped text
 }
 
 func stringCounts(run *model.AuditRun) map[string]int {

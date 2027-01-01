@@ -114,3 +114,27 @@ func TestWriteAcceptsBadgeAndCard(t *testing.T) {
 		t.Fatalf("badge extension = %q", ext)
 	}
 }
+
+func TestHTMLBadgesWithRepository(t *testing.T) {
+	run := svgRun(model.DecisionReady)
+	run.Repository = "acme/tool"
+	out := render(t, HTML, run)
+	for _, want := range []string{
+		"data:image/svg&#43;xml;base64,",
+		"![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)",
+		"![ReleaseGuard](../../raw/releaseguard-badges/card.svg)",
+		"https://raw.githubusercontent.com/acme/tool/releaseguard-badges/badge.svg",
+		"Private repositories: not verified",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("HTML report misses %q", want)
+		}
+	}
+}
+
+func TestHTMLBadgesWithoutRepository(t *testing.T) {
+	out := render(t, HTML, svgRun(model.DecisionReady))
+	if strings.Contains(out, "raw.githubusercontent.com") || !strings.Contains(out, "../../raw/releaseguard-badges/badge.svg") {
+		t.Fatal("without a repository only the relative snippet is offered")
+	}
+}
