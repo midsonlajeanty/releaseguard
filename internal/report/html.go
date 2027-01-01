@@ -24,8 +24,8 @@ type htmlView struct {
 		Control model.ControlResult
 	}
 	Evidence        map[string]model.Evidence
-	BadgeURI        template.URL
-	CardURI         template.URL
+	BadgeURI        string
+	CardURI         string
 	RelativeSnippet string
 	AbsoluteSnippet string
 }
@@ -98,12 +98,13 @@ func badgeSnippet(base string) string {
 	return "![ReleaseGuard](" + base + "/badge.svg)\n![ReleaseGuard](" + base + "/card.svg)"
 }
 
-func svgURI(render func(io.Writer, *model.AuditRun) error, run *model.AuditRun) (template.URL, error) {
+// svgURI is set as an image source from the report script, where html/template escapes it as a JavaScript string: no unsafe template type is needed.
+func svgURI(render func(io.Writer, *model.AuditRun) error, run *model.AuditRun) (string, error) {
 	var b bytes.Buffer
 	if err := render(&b, run); err != nil {
 		return "", err
 	}
-	return template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(b.Bytes())), nil //nolint:gosec // a data URI of an SVG this package rendered with escaped text
+	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(b.Bytes()), nil
 }
 
 func stringCounts(run *model.AuditRun) map[string]int {

@@ -120,7 +120,8 @@ func TestHTMLBadgesWithRepository(t *testing.T) {
 	run.Repository = "acme/tool"
 	out := render(t, HTML, run)
 	for _, want := range []string{
-		"data:image/svg&#43;xml;base64,",
+		`id="rg-badge"`,
+		"base64,PHN2Zy",
 		"![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)",
 		"![ReleaseGuard](../../raw/releaseguard-badges/card.svg)",
 		"https://raw.githubusercontent.com/acme/tool/releaseguard-badges/badge.svg",
