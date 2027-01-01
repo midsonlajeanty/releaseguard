@@ -342,6 +342,7 @@ type AuditRun struct {
 	SchemaVersion  string           `json:"schema_version"`
 	RunID          string           `json:"run_id"`
 	GuardVersion   string           `json:"release_guard_version"`
+	Repository     string           `json:"repository,omitempty"`
 	StartedAt      time.Time        `json:"started_at"`
 	FinishedAt     time.Time        `json:"finished_at"`
 	Root           string           `json:"root"`

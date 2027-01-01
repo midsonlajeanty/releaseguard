@@ -3,6 +3,7 @@
 [![CI](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml/badge.svg)](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/midsonlajeanty/releaseguard)](https://github.com/midsonlajeanty/releaseguard/releases)
 [![License](https://img.shields.io/github/license/midsonlajeanty/releaseguard)](LICENSE)
+[![ReleaseGuard](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/badge.svg)](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml)
 
 Can this revision ship? ReleaseGuard runs open-source scanners on your project, scores the result and returns a decision with its evidence: `READY`, `READY WITH CONDITIONS`, `BLOCKED` or `INCONCLUSIVE`. Use it as a CLI, in CI, or from a coding agent.
 
@@ -15,6 +16,10 @@ Findings   3 critical, 22 high, 24 medium, 11 low, 4 info (open)
 ```
 
 `READY` is not a guarantee: every report lists what was not checked.
+
+ReleaseGuard audits itself on every push to `main`:
+
+![ReleaseGuard summary of this repository](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/card.svg)
 
 ## Quick start
 

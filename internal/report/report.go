@@ -10,9 +10,11 @@ import (
 	"github.com/midsonlajeanty/releaseguard/internal/model"
 )
 
-var extensions = map[string]string{"md": "md", "markdown": "md", "json": "json", "html": "html", "sarif": "sarif", "junit": "junit.xml", "terminal": "txt"}
+var extensions = map[string]string{"md": "md", "markdown": "md", "json": "json", "html": "html", "sarif": "sarif", "junit": "junit.xml", "terminal": "txt", "badge": "badge.svg", "card": "card.svg"}
 
-func Formats() []string { return []string{"terminal", "md", "json", "html", "sarif", "junit"} }
+func Formats() []string {
+	return []string{"terminal", "md", "json", "html", "sarif", "junit", "badge", "card"}
+}
 
 func Extension(format string) (string, bool) {
 	e, ok := extensions[format]
@@ -35,6 +37,10 @@ func Write(w io.Writer, run *model.AuditRun, format string, color bool) error {
 		return SARIF(w, run)
 	case "junit":
 		return JUnit(w, run)
+	case "badge":
+		return Badge(w, run)
+	case "card":
+		return Card(w, run)
 	}
 	return fmt.Errorf("unknown format %q (valid: %s)", format, strings.Join(Formats(), ", "))
 }

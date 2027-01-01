@@ -201,7 +201,7 @@ func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 func (f *auditFlags) bind(fs *flag.FlagSet) {
 	fs.StringVar(&f.profile, "profile", "", "policy profile: quick, standard, comprehensive, production, high-assurance, custom")
 	fs.StringVar(&f.format, "format", "terminal", "stdout format: terminal, json, md")
-	fs.StringVar(&f.reports, "report", "", "report files to write, comma separated (md,json,html,sarif,junit); default from config or md,json,html")
+	fs.StringVar(&f.reports, "report", "", "report files to write, comma separated (md,json,html,sarif,junit,badge,card); default from config or md,json,html")
 	fs.StringVar(&f.out, "out", "", "directory for report files (default: the run directory under .releaseguard/runs)")
 	fs.BoolVar(&f.allowExec, "allow-exec", false, "allow running project code: its test command, and tools that load or build it (PHPStan, Clippy, cargo-deny, Knip, ESLint, Import Linter, Deptrac, Psalm, PHP_CodeSniffer, Playwright, Django checks, the mypy of the project, tsc, .NET builds, Laravel caches)")
 	fs.BoolVar(&f.mutation, "mutation-tests", false, "with --allow-exec, also change the code in a temporary copy and check that the tests notice (cargo-mutants, Stryker, PIT, mutmut); can take 30 minutes per tool")

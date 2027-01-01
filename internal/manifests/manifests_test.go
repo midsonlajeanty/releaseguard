@@ -3,6 +3,7 @@ package manifests
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -125,5 +126,16 @@ func TestSkillsAreDiscoverable(t *testing.T) {
 		if !strings.HasPrefix(string(data), "---\nname: "+d.Name()+"\n") {
 			t.Errorf("skills/%s/SKILL.md must start with name: %s", d.Name(), d.Name())
 		}
+	}
+}
+
+func TestActionStatusScript(t *testing.T) {
+	for _, tool := range []string{"bash", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip(tool + " not installed")
+		}
+	}
+	if out, err := exec.Command("bash", filepath.Join(root, "ci", "github", "status_test.sh")).CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
 	}
 }

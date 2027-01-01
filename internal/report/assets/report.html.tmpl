@@ -100,6 +100,15 @@ footer { margin-top: 56px; color: var(--muted); font-size: 12.5px; }
 {{end}}</ul>
 <p class="meta">Residual risk: {{.Run.Score.ResidualRisk}}</p>
 
+<h2>Badges</h2>
+<p><img id="rg-badge" alt="ReleaseGuard badge"></p>
+<p><img id="rg-card" alt="ReleaseGuard summary card"></p>
+<p class="meta">On GitHub, the ReleaseGuard action publishes these images to the <code>releaseguard-badges</code> branch on every push (input <code>badges: true</code>). Paste one of these into the README:</p>
+<p class="meta">Relative link, GitHub only. Private repositories: not verified.</p>
+<textarea readonly rows="2" cols="80" class="snippet">{{.RelativeSnippet}}</textarea> <button type="button" class="copy">Copy</button>
+{{with .AbsoluteSnippet}}<p class="meta">Absolute link, public repositories (also readable outside GitHub).</p>
+<textarea readonly rows="2" cols="80" class="snippet">{{.}}</textarea> <button type="button" class="copy">Copy</button>
+{{end}}
 <h2>Scores by domain</h2>
 <table>
 <thead><tr><th>Domain</th><th class="num">Weight</th><th class="num">Score</th><th></th><th class="num">Audits with results</th></tr></thead>
@@ -188,6 +197,15 @@ footer { margin-top: 56px; color: var(--muted); font-size: 12.5px; }
     });
   });
   q.addEventListener("input", apply);
+  document.getElementById("rg-badge").src = {{.BadgeURI}};
+  document.getElementById("rg-card").src = {{.CardURI}};
+  document.querySelectorAll("button.copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.previousElementSibling;
+      if (navigator.clipboard) { navigator.clipboard.writeText(t.value); } else { t.select(); document.execCommand("copy"); }
+      b.textContent = "Copied";
+    });
+  });
 })();
 </script>
 </body>

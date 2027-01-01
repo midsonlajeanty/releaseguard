@@ -50,7 +50,7 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 
 	run := &model.AuditRun{
 		SchemaVersion: model.SchemaVersion, RunID: runID, GuardVersion: version.Version, StartedAt: started,
-		Root: p.Root, Revision: p.Revision, Profile: p.Policy.Name, ConfigHash: p.Config.Hash,
+		Root: p.Root, Repository: githubRepository(ctx, p.Root), Revision: p.Revision, Profile: p.Policy.Name, ConfigHash: p.Config.Hash,
 		Selection: p.Selection, Permissions: p.Permissions, Project: p.Project,
 		Suppressions: suppressionFiles(p.Root),
 	}
