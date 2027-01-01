@@ -55,7 +55,7 @@ Describe the change, how it was verified (commands and results), and any effect 
 
 1. release-please opens the release pull request with `GITHUB_TOKEN`, which starts no workflow. It gets no checks, so an administrator merges it (admins are not held to the protection).
 2. Merging it creates a draft release. CI and the security scans run again on that commit, and only when both pass does the release job build, sign and publish the release, which also creates the tag.
-3. In the same run, release-please opens a second release pull request computed from the whole history, because the draft had no tag yet. Close it with a comment saying why, and delete its branch. The next push to `main` opens a correct one from the published tag.
+3. The run that creates the draft opens no new release pull request: the draft has no tag yet, so one computed then would span the whole history. The next push to `main` after the release is published opens it from the tag. A push in the few minutes before the tag exists can still open a whole-history one: close it with a comment and delete its branch.
 
 A failed release leaves only a draft with no tag:
 
