@@ -133,6 +133,29 @@ func TestEnvFileIgnoredByGitIsReportedOnlyWhenCopiedIntoAnImage(t *testing.T) {
 	}
 }
 
+func TestEnvFileInImageFollowsDockerIgnoreRules(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		".gitignore":       ".env\n.env.*\n",
+		".env":             "DB_PASSWORD=s3cr3t-value\n",
+		"config/.env":      "API_TOKEN=s3cr3t-value\n",
+		".env.production":  "DB_PASSWORD=s3cr3t-value\n",
+		".dockerignore":    ".env\n.env.*\n!.env.production\n",
+		"Dockerfile":       "FROM python:3.13-slim\nCOPY . /app\nUSER app\n",
+		"build/Dockerfile": "FROM python:3.13-slim AS base\nFROM base\nCOPY --from=base . /app\nUSER app\n",
+	})
+	prof.GitIgnored = nil
+	var paths []string
+	for _, f := range runAll(t, root, prof)["rg.config.env-file-in-image"] {
+		if f.Path != "Dockerfile" {
+			t.Errorf("COPY --from copies a stage, not the build context: %+v", f)
+		}
+		paths = append(paths, f.Title)
+	}
+	if len(paths) != 2 || !strings.Contains(strings.Join(paths, "|"), "config/.env") || !strings.Contains(strings.Join(paths, "|"), ".env.production") {
+		t.Fatalf("a root-anchored .env line leaves config/.env in the image and ! re-includes .env.production; got %v", paths)
+	}
+}
+
 func TestDocsAndTests(t *testing.T) {
 	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "go.mod": "module x\n\ngo 1.22\n"})
 	got := runAll(t, root, prof)
