@@ -122,6 +122,7 @@ func TestHTMLBadgesWithRepository(t *testing.T) {
 	for _, want := range []string{
 		`id="rg-badge"`,
 		"base64,PHN2Zy",
+		"on every push to the default branch",
 		"![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)",
 		"![ReleaseGuard](../../raw/releaseguard-badges/card.svg)",
 		"https://raw.githubusercontent.com/acme/tool/releaseguard-badges/badge.svg",

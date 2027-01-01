@@ -300,3 +300,30 @@ func TestAnInconclusiveReviewAloneDoesNotCountAsEvidence(t *testing.T) {
 		t.Fatalf("production: got %s", g.Decision)
 	}
 }
+
+func TestExceptionsOfAnySeverityGiveACondition(t *testing.T) {
+	run := baseRun()
+	run.AcceptedRisks = []model.RiskAcceptance{{ID: "RG-EX-001"}}
+	run.Findings = []model.Finding{
+		{ID: "M", Severity: model.SeverityMedium, Kind: model.KindDetected, Status: model.StatusAcceptedRisk},
+		{ID: "H", Severity: model.SeverityLow, Kind: model.KindHeuristic, Status: model.StatusFalsePositive, StatusReason: "RG-EX-001: test helper (owner sec)"},
+	}
+	g := eval(t, run, "high-assurance", nil)
+	var reason *model.GateReason
+	for i := range g.Reasons {
+		if g.Reasons[i].Rule == "accepted_risks" {
+			reason = &g.Reasons[i]
+		}
+	}
+	if g.Decision == model.DecisionReady || reason == nil || !strings.Contains(reason.Message, "2 finding(s)") || !strings.Contains(reason.Message, "1 medium, 1 low") {
+		t.Fatalf("every finding set aside by an exception must show in the gate: %s %+v", g.Decision, g.Reasons)
+	}
+}
+
+func TestTriagedHeuristicIsNotAnException(t *testing.T) {
+	run := baseRun()
+	run.Findings = []model.Finding{{ID: "H", Severity: model.SeverityLow, Kind: model.KindHeuristic, Status: model.StatusFalsePositive, StatusReason: "detector code (agent:ai-code-integrity-auditor)"}}
+	if g := eval(t, run, "standard", nil); g.Decision != model.DecisionReady {
+		t.Fatalf("a heuristic settled by review triage needs no condition: %s %v", g.Decision, g.Reasons)
+	}
+}

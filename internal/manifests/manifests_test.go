@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/midsonlajeanty/releaseguard/internal/version"
+	"go.yaml.in/yaml/v3"
 )
 
 const root = "../.."
@@ -137,5 +138,48 @@ func TestActionStatusScript(t *testing.T) {
 	}
 	if out, err := exec.Command("bash", filepath.Join(root, "ci", "github", "status_test.sh")).CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+func TestOnlyPublishingJobsCanWriteContents(t *testing.T) {
+	want := map[string]bool{
+		"release-please.yml/release-please": true,
+		"release-please.yml/release":        true,
+		"release.yml/goreleaser":            true,
+		"badges.yml/publish":                true,
+	}
+	files, err := filepath.Glob(filepath.Join(root, ".github/workflows/*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wf struct {
+			Jobs map[string]struct {
+				Permissions map[string]string `yaml:"permissions"`
+			} `yaml:"jobs"`
+		}
+		if err := yaml.Unmarshal(data, &wf); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		for name, job := range wf.Jobs {
+			if job.Permissions["contents"] == "write" {
+				got[filepath.Base(f)+"/"+name] = true
+			}
+		}
+	}
+	for k := range got {
+		if !want[k] {
+			t.Errorf("%s must not hold contents: write", k)
+		}
+	}
+	for k := range want {
+		if !got[k] {
+			t.Errorf("%s should hold contents: write", k)
+		}
 	}
 }

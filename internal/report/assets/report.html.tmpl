@@ -103,7 +103,7 @@ footer { margin-top: 56px; color: var(--muted); font-size: 12.5px; }
 <h2>Badges</h2>
 <p><img id="rg-badge" alt="ReleaseGuard badge"></p>
 <p><img id="rg-card" alt="ReleaseGuard summary card"></p>
-<p class="meta">On GitHub, the ReleaseGuard action publishes these images to the <code>releaseguard-badges</code> branch on every push (input <code>badges: true</code>). Paste one of these into the README:</p>
+<p class="meta">On GitHub, the ReleaseGuard action publishes these images to the <code>releaseguard-badges</code> branch on every push to the default branch (input <code>badges: true</code>). Paste one of these into the README, with the branch name changed if the workflow sets <code>badge-branch</code>:</p>
 <p class="meta">Relative link, GitHub only. Private repositories: not verified.</p>
 <textarea readonly rows="2" cols="80" class="snippet">{{.RelativeSnippet}}</textarea> <button type="button" class="copy">Copy</button>
 {{with .AbsoluteSnippet}}<p class="meta">Absolute link, public repositories (also readable outside GitHub).</p>

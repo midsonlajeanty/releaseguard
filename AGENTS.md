@@ -17,9 +17,9 @@ reviews, scores the result and evaluates a policy gate.
 | `internal/discovery` | Language, framework, infrastructure and trait detection |
 | `internal/native` | Built-in checks (integrity, repository, runtime) |
 | `internal/tools`, `internal/toolman` | External scanner adapters and checksum-verified tool installation |
-| `internal/pentest` | Scope validation, the local request gate and the adapters that send traffic to authorized targets (passive probe, ZAP, Schemathesis, Lighthouse, k6) |
+| `internal/pentest` | Scope validation, the local request gate and the adapters that send traffic to authorized targets (passive probe, ZAP, Schemathesis, Lighthouse, k6, axe-core and screenshot comparison through a built-in Chrome DevTools client) |
 | `internal/remediation` | Fix plan and verification |
-| `internal/report` | Terminal, Markdown, JSON, HTML, SARIF, JUnit output |
+| `internal/report` | Terminal, Markdown, JSON, HTML, SARIF, JUnit output, badge and summary card SVGs |
 | `internal/mcp` | MCP server over stdio |
 | `internal/config`, `internal/model`, `internal/redact`, `internal/execx`, `internal/gitx`, `internal/version` | Configuration, data model, secret redaction, process execution, hardened git, version info |
 | `internal/benchmark` | Detection benchmark over `fixtures/` |

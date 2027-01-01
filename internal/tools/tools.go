@@ -184,6 +184,13 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 	if !ok {
 		return Resolution{}
 	}
+	if miseShim(p) {
+		real, err := unshim(ctx, def.Binary)
+		if err != nil {
+			return Resolution{Path: p, Problem: err.Error()}
+		}
+		p = real
+	}
 	res := Resolution{Path: p, Found: true}
 	for _, d := range managedDirs {
 		if strings.HasPrefix(p, d) {
@@ -210,6 +217,24 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 		}
 	}
 	return res
+}
+
+func miseShim(p string) bool {
+	return filepath.Base(filepath.Dir(p)) == "shims" && strings.Contains(filepath.ToSlash(p), "/mise/")
+}
+
+// A shim picks the version from the mise config of its working directory, so it is resolved from a neutral one: the audited repository must not choose the scanner.
+func unshim(ctx context.Context, binary string) (string, error) {
+	mise, ok := execx.LookPath("mise")
+	if !ok {
+		return "", fmt.Errorf("%s is a mise shim but mise is not on PATH", binary)
+	}
+	out, err := execx.Run(ctx, execx.Command{Path: mise, Args: []string{"which", binary}, Dir: os.TempDir(), Timeout: 30 * time.Second, MaxOutput: 1 << 16})
+	real := strings.TrimSpace(string(out.Stdout))
+	if err != nil || out.ExitCode != 0 || !filepath.IsAbs(real) {
+		return "", fmt.Errorf("mise shim with no global version: run mise use -g %s@<version>", binary)
+	}
+	return real, nil
 }
 
 var versionPattern = regexp.MustCompile(`\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.\-]+)?`)

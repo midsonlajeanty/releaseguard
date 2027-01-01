@@ -71,12 +71,12 @@ jobs:
           status: true
 ```
 
-The images go to the `releaseguard-badges` branch (input `badge-branch`), in a single commit replaced on each push. They carry only the decision, the scores, the coverage, open findings per severity, the policy, the revision and the date: never finding titles, paths or tool output. Then add them to the README:
+The images go to the `releaseguard-badges` branch (input `badge-branch`), in a single commit replaced on each push. They carry only the decision, the scores, the coverage, open findings per severity, the policy, the revision and the date: never finding titles, paths or tool output. Then add them to the README (with your branch name if you set `badge-branch`):
 
 - public repository: `![ReleaseGuard](https://raw.githubusercontent.com/<owner>/<repo>/releaseguard-badges/badge.svg)` (and `card.svg`);
 - private repository: `![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)`, a relative link that GitHub serves to people who can read the repository. Not verified yet on a private repository.
 
-The status is `success` for `READY` and `READY WITH CONDITIONS`, `failure` for `BLOCKED` and `INCONCLUSIVE`, and `failure` for `READY WITH CONDITIONS` too when `strict: true`. It is skipped on pull requests from forks, whose token cannot write statuses. The HTML report shows both images and the Markdown to copy. Without the action, `releaseguard audit --report badge,card` writes `releaseguard-report.badge.svg` and `releaseguard-report.card.svg`.
+The status is `success` for `READY` and `READY WITH CONDITIONS`, `failure` for `BLOCKED` and `INCONCLUSIVE`, and `failure` for `READY WITH CONDITIONS` too when `strict: true`. It is `failure` as well when the audit step fails after writing its report, and `error` when the audit produced no result. It is skipped on pull requests from forks, whose token cannot write statuses. The HTML report shows both images and the Markdown to copy. Without the action, `releaseguard audit --report badge,card` writes `releaseguard-report.badge.svg` and `releaseguard-report.card.svg`.
 
 Templates for [GitLab CI](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/gitlab/releaseguard.gitlab-ci.yml) and [Jenkins](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/jenkins/Jenkinsfile).
 
