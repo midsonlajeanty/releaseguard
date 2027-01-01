@@ -122,12 +122,13 @@ func (configCheck) Definition() tools.Definition {
 func (configCheck) Applicable(model.ProjectProfile) (bool, string) { return true, "" }
 
 var (
-	envAssignment = regexp.MustCompile(`^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(\S+)`)
-	sensitiveKey  = regexp.MustCompile(`(?i)(secret|password|passwd|token|api_?key|app_key|_key$|private|credential|database_url|dsn|signing|encryption)`)
-	dockerFrom    = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)`)
-	dockerUser    = regexp.MustCompile(`(?i)^\s*USER\s+(\S+)`)
-	copiesContext = regexp.MustCompile(`(?i)^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\./?\s`)
-	pipeToShell   = regexp.MustCompile(`(?i)(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b`)
+	envAssignment   = regexp.MustCompile(`^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(\S+)`)
+	sensitiveKey    = regexp.MustCompile(`(?i)(secret|password|passwd|token|api_?key|app_key|_key$|private|credential|database_url|dsn|signing|encryption)`)
+	dockerFrom      = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)`)
+	dockerUser      = regexp.MustCompile(`(?i)^\s*USER\s+(\S+)`)
+	copiesContext   = regexp.MustCompile(`(?i)^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\./?\s`)
+	copiesFromStage = regexp.MustCompile(`(?i)\s--from=`)
+	pipeToShell     = regexp.MustCompile(`(?i)(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z)?sh\b`)
 )
 
 func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) {
@@ -185,7 +186,7 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 				})
 			}
 		}
-		if i := slices.IndexFunc(lines, copiesContext.MatchString); i >= 0 {
+		if i := slices.IndexFunc(lines, func(l string) bool { return copiesContext.MatchString(l) && !copiesFromStage.MatchString(l) }); i >= 0 {
 			out = append(out, envFilesInImage(rc, rel, i+1)...)
 		}
 		if lastFrom > 0 && (lastUser == "" || lastUser == "root" || lastUser == "0") {
@@ -203,12 +204,23 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 // envFilesInImage reports env files left out of git that a Dockerfile copying its whole build context would still put in the image.
 func envFilesInImage(rc tools.RunContext, dockerfile string, copyLine int) []tools.RawFinding {
 	buildDir := path.Dir(dockerfile)
-	dockerignore := append(ignorePatterns(filepath.Join(rc.Root, filepath.FromSlash(buildDir), ".dockerignore")), ignorePatterns(filepath.Join(rc.Root, ".dockerignore"))...)
+	dockerignore := readText(filepath.Join(rc.Root, filepath.FromSlash(dockerfile)+".dockerignore"))
+	if dockerignore == nil {
+		dockerignore = readText(filepath.Join(rc.Root, filepath.FromSlash(buildDir), ".dockerignore"))
+	}
+	candidates := slices.Clone(rc.Profile.GitIgnored)
+	if ignored := gitignorePatterns(rc.Root); len(ignored) > 0 {
+		for _, rel := range rc.Profile.FilesOf("env") {
+			if discovery.Excluded(rel, ignored) {
+				candidates = append(candidates, rel)
+			}
+		}
+	}
 	var out []tools.RawFinding
-	for _, rel := range rc.Profile.GitIgnored {
+	for _, rel := range candidates {
 		base := path.Base(rel)
 		inContext := buildDir == "." || strings.HasPrefix(rel, buildDir+"/")
-		if !envFile(base) || envTemplate(base) || !inContext || discovery.Excluded(strings.TrimPrefix(rel, buildDir+"/"), dockerignore) || discovery.Excluded(rel, dockerignore) {
+		if !envFile(base) || envTemplate(base) || !inContext || dockerIgnores(dockerignore, strings.TrimPrefix(rel, buildDir+"/")) {
 			continue
 		}
 		keys, _ := envSecrets(readText(filepath.Join(rc.Root, filepath.FromSlash(rel))))
@@ -224,6 +236,51 @@ func envFilesInImage(rc tools.RunContext, dockerfile string, copyLine int) []too
 		})
 	}
 	return out
+}
+
+// dockerIgnores follows Docker's rules: patterns are anchored at the context root, also match parent directories, and the last matching line wins, so "!" re-includes.
+func dockerIgnores(content []byte, rel string) bool {
+	excluded := false
+	for _, line := range splitLines(content) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		pattern, negated := strings.CutPrefix(line, "!")
+		pattern = path.Clean(strings.TrimPrefix(strings.TrimSpace(pattern), "/"))
+		if dockerMatch(strings.Split(pattern, "/"), strings.Split(rel, "/")) {
+			excluded = !negated
+		}
+	}
+	return excluded
+}
+
+func dockerMatch(pat, segs []string) bool {
+	for i := range segs {
+		if globSegments(pat, segs[:i+1]) {
+			return true
+		}
+	}
+	return false
+}
+
+func globSegments(pat, segs []string) bool {
+	if len(pat) == 0 {
+		return len(segs) == 0
+	}
+	if pat[0] == "**" {
+		for i := 0; i <= len(segs); i++ {
+			if globSegments(pat[1:], segs[i:]) {
+				return true
+			}
+		}
+		return false
+	}
+	if len(segs) == 0 {
+		return false
+	}
+	ok, _ := path.Match(pat[0], segs[0])
+	return ok && globSegments(pat[1:], segs[1:])
 }
 
 func envFile(base string) bool {
