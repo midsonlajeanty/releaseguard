@@ -47,12 +47,18 @@ type sarifText struct {
 }
 
 type sarifResult struct {
-	RuleID              string            `json:"ruleId"`
-	Level               string            `json:"level"`
-	Message             sarifText         `json:"message"`
-	Locations           []sarifLocation   `json:"locations,omitempty"`
-	PartialFingerprints map[string]string `json:"partialFingerprints"`
-	Properties          map[string]any    `json:"properties"`
+	RuleID              string             `json:"ruleId"`
+	Level               string             `json:"level"`
+	Message             sarifText          `json:"message"`
+	Locations           []sarifLocation    `json:"locations,omitempty"`
+	PartialFingerprints map[string]string  `json:"partialFingerprints"`
+	Suppressions        []sarifSuppression `json:"suppressions,omitempty"`
+	Properties          map[string]any     `json:"properties"`
+}
+
+type sarifSuppression struct {
+	Kind          string `json:"kind"`
+	Justification string `json:"justification,omitempty"`
 }
 
 type sarifLocation struct {
@@ -95,9 +101,6 @@ func SARIF(w io.Writer, run *model.AuditRun) error {
 	rules := map[string]sarifRule{}
 	var results []sarifResult
 	for _, f := range run.Findings {
-		if f.Status == model.StatusFalsePositive {
-			continue
-		}
 		if _, ok := rules[f.RuleID]; !ok {
 			tags := []string{f.Category}
 			for _, r := range f.References {
@@ -117,6 +120,9 @@ func SARIF(w io.Writer, run *model.AuditRun) error {
 			RuleID: f.RuleID, Level: sarifLevel(f.Severity), Message: sarifText{f.Title},
 			PartialFingerprints: map[string]string{"releaseGuard/v1": f.Fingerprint},
 			Properties:          map[string]any{"id": f.ID, "audit": f.AuditID, "control": f.ControlID, "severity": f.Severity, "confidence": f.Confidence, "kind": f.Kind, "status": f.Status, "tools": toolsOf(f)},
+		}
+		if f.Status == model.StatusFalsePositive {
+			res.Suppressions = []sarifSuppression{{Kind: "external", Justification: f.StatusReason}}
 		}
 		if f.Location.Path != "" && !strings.Contains(f.Location.Path, "://") {
 			loc := sarifLocation{PhysicalLocation: sarifPhysical{ArtifactLocation: sarifArtifact{URI: f.Location.Path, URIBaseID: "%SRCROOT%"}}}

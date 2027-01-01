@@ -72,7 +72,7 @@ Reasons are collected, then the strongest wins: `BLOCKED` > `INCONCLUSIVE` > `RE
 
 - `BLOCKED`: open non-heuristic findings above the profile's blocking thresholds.
 - `INCONCLUSIVE` (or `BLOCKED` under profiles that treat missing mandatory evidence as blocking): mandatory controls or whole mandatory audits not executed, skipped or in error (with `gate --profile`, also mandatory audits the stored run left out), coverage below the profile minimum, no score at all, a discovery that stopped at its file limit, a partial (interrupted) run.
-- `READY_WITH_CONDITIONS`: findings above the warning thresholds, score below the minimum, open heuristic signals (which never block on their own), controls whose tool failed outside mandatory audits, files a scanner could not analyze, high or critical accepted risks, repository relaxations of the profile.
+- `READY_WITH_CONDITIONS`: findings above the warning thresholds, score below the minimum, open heuristic signals (which never block on their own), controls whose tool failed outside mandatory audits, files a scanner could not analyze, findings set aside by `releaseguard.yaml` exceptions (accepted risk or false positive, any severity), repository relaxations of the profile.
 - Every decision lists its limits: revision, scope, policy, tools that actually ran, suppression files honored, and that `READY` is not a guarantee.
 
 A mandatory control is a tool or native control flagged `required` in a mandatory audit, or an agent control in a mandatory audit when the profile requires reviews (`comprehensive`, `production`, `high-assurance`). Manual controls never block automatically.

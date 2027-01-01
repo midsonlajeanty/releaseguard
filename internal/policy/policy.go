@@ -223,13 +223,11 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 	}
 	open := map[model.Severity][]string{}
 	openHeuristic := 0
-	accepted := 0
+	accepted := map[model.Severity]int{}
 	for _, f := range run.Findings {
 		switch {
-		case f.Status == model.StatusAcceptedRisk || f.Status == model.StatusFalsePositive && f.Kind != model.KindHeuristic:
-			if f.Severity.Rank() >= model.SeverityHigh.Rank() {
-				accepted++
-			}
+		case setAside(f, run.AcceptedRisks):
+			accepted[f.Severity]++
 		case f.Status.IsOpen() && f.Kind == model.KindHeuristic:
 			openHeuristic++
 		case f.Status.IsOpen():
@@ -308,8 +306,15 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 	if openHeuristic > 0 {
 		add("heuristics", model.DecisionReadyConditions, fmt.Sprintf("%d heuristic signal(s) need human review", openHeuristic), nil)
 	}
-	if accepted > 0 {
-		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d high or critical finding(s) set aside by releaseguard.yaml exceptions (accepted risk or false positive)", accepted), nil)
+	if len(accepted) > 0 {
+		total, parts := 0, []string{}
+		for _, sev := range model.Severities {
+			if n := accepted[sev]; n > 0 {
+				total += n
+				parts = append(parts, fmt.Sprintf("%d %s", n, sev))
+			}
+		}
+		add("accepted_risks", model.DecisionReadyConditions, fmt.Sprintf("%d finding(s) set aside by releaseguard.yaml exceptions (accepted risk or false positive): %s", total, strings.Join(parts, ", ")), nil)
 	}
 	for _, r := range eff.Relaxations {
 		add("policy_relaxation", model.DecisionReadyConditions, "the profile was relaxed: "+r, nil)
@@ -411,4 +416,22 @@ func limits(run *model.AuditRun, eff Effective) []string {
 
 func decided(c model.ControlResult) bool {
 	return c.State == model.StatePass || c.State == model.StateFail || c.State == model.StateWarning
+}
+
+// setAside tells findings set aside by releaseguard.yaml from heuristics settled by review triage, which needs no condition.
+func setAside(f model.Finding, exceptions []model.RiskAcceptance) bool {
+	switch {
+	case f.Status == model.StatusAcceptedRisk:
+		return true
+	case f.Status != model.StatusFalsePositive:
+		return false
+	case f.Kind != model.KindHeuristic:
+		return true
+	}
+	for _, e := range exceptions {
+		if strings.HasPrefix(f.StatusReason, e.ID+": ") || strings.Contains(f.StatusReason, "; "+e.ID+": ") {
+			return true
+		}
+	}
+	return false
 }
