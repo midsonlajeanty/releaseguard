@@ -223,7 +223,7 @@ func (f *auditFlags) bind(fs *flag.FlagSet) {
 	fs.BoolVar(&f.yes, "yes", false, "confirm active testing without an interactive prompt")
 	fs.IntVar(&f.concurrency, "concurrency", 4, "tools run in parallel")
 	fs.DurationVar(&f.timeout, "timeout", 0, "per-tool timeout override (for example 5m)")
-	fs.StringVar(&f.baseline, "baseline", "", "run id or run.json to compare with; marks new findings")
+	fs.StringVar(&f.baseline, "baseline", "", "run id or run.json to compare with; marks new findings, and is the screenshot baseline of --browser")
 	fs.BoolVar(&f.gate, "gate", false, "exit with the release decision code")
 	fs.BoolVar(&f.strict, "strict", false, "with --gate, READY_WITH_CONDITIONS exits 5")
 	fs.BoolVar(&f.all, "all", false, "request every applicable audit, subject to authorization")
