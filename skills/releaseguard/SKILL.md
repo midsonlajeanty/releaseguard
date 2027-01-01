@@ -15,8 +15,8 @@ and recorded reviews, then evaluates a policy gate.
    secure, compliant or ready.
 2. **No issue seen is not a pass.** Never claim a project is secure, compliant
    or ready because nothing was found. READY is not a guarantee. Always report
-   coverage, controls NOT_EXECUTED, missing tools, files not fully analyzed and
-   the gate's limits.
+   coverage, controls NOT_EXECUTED, missing tools, files not fully analyzed,
+   git-ignored paths left out and the gate's limits.
 3. **Reviews attest only agent and manual controls.** Tool and native controls
    are verified by tools. Every attestation carries a summary and `file:line`
    evidence. Every review finding carries severity and confidence; when unsure,
@@ -31,26 +31,33 @@ and recorded reviews, then evaluates a policy gate.
 6. **No active testing without explicit authorization.** Only
    `releaseguard audit pentest --target URL` with a URL the user gave and
    owns or is authorized to test. Never add `--yes` unless the user said so.
-   `--fuzz-api` sends up to 1000 generated requests to that URL: it needs its
-   own explicit consent. `--browser` opens that URL in a browser that runs the
-   scripts of the page, and `--crawl` follows every link of the site, even one
-   that deletes data: same rule. `--load-test` sends 600 requests in 30 seconds
-   to that URL: same rule. `--auth-header-env NAME` makes every request act
-   as the account whose header is in that environment variable: only when the
-   user asks for it, sets the variable, and names a test account on a test
-   environment. Never read, print or store the value.
-   `--allow-exec` runs project code (test suite, PHPStan, Clippy, cargo-deny, Knip, ESLint, Import Linter, Deptrac, Psalm, PHP_CodeSniffer, Playwright, Django checks, the mypy of the project, tsc, .NET builds, Laravel caches) and
-   also needs explicit consent. `--mutation-tests` runs the tests again for each
-   small change to a copy of the code (cargo-mutants, Stryker, PIT, mutmut), up to 30 minutes
-   per tool: same rule.
+   Each of these flags needs its own explicit consent:
+   - `--fuzz-api` sends up to 1000 generated requests to that URL.
+   - `--browser` opens that URL in a browser that runs the page's scripts,
+     and keeps full page screenshots unredacted in `evidence/rg-visual/` of
+     the run: never on a page that shows secrets.
+   - `--crawl` follows every link of the site, even one that deletes data.
+   - `--load-test` sends 600 requests in 30 seconds to that URL.
+   - `--auth-header-env NAME` makes every request act as the account whose
+     header is in that variable: only when the user asks for it, sets the
+     variable, and names a test account on a test environment. Never read,
+     print or store the value.
+   - `--allow-exec` runs project code: the test suite, PHPStan, Clippy,
+     cargo-deny, Knip, ESLint, Stylelint, Import Linter, Deptrac, Psalm,
+     PHP_CodeSniffer, Playwright, Django checks, the project's mypy, tsc,
+     .NET builds, Laravel caches.
+   - `--mutation-tests` runs the tests again for each small change to a copy
+     of the code (cargo-mutants, Stryker, PIT, mutmut), up to 30 minutes per
+     tool.
 7. **Nothing leaves the machine.** `--github-repo` asks GitHub with the token of
    the user: only when the user asked for it. Never send code or secrets to external
    services. Never install tools with sudo: suggest
    `releaseguard tools install <tool>` (checksum verified) or the system
    package manager.
-8. **Never relax the policy.** Risk acceptances (`exceptions` in
-   `releaseguard.yaml`) and threshold changes are owner decisions. Do not add
-   them yourself and never run `releaseguard accept`. For a tool finding you
+8. **Never relax the policy.** Accepted risks and false positives
+   (`exceptions` in `releaseguard.yaml`), `exclude` entries and threshold
+   changes are owner decisions. Do not add them yourself and never run
+   `releaseguard accept`. For a tool finding you
    believe is a false positive, give the user the evidence and the command to
    run: `releaseguard accept <RGF-id> --false-positive --reason "..." --owner <name>`.
 
@@ -113,6 +120,7 @@ compliance, documentation.
 | Privacy, licensing, docs | `releaseguard audit compliance documentation` |
 | Private project (no open-source checks) | `releaseguard audit --private` |
 | Leave generated files out for one run (shown as a condition) | `releaseguard audit --exclude 'dist/**'` |
+| Also audit git-ignored files (build output, local `.env`) | `releaseguard audit --include-ignored` |
 | Production go/no-go | `releaseguard audit --all --profile production` |
 | Dynamic checks on a user-authorized URL | `releaseguard audit pentest --target URL` |
 | Passive security checks of every linked page, on a user-authorized test URL | `releaseguard audit pentest --target URL --crawl` |
@@ -148,7 +156,10 @@ Never present it as a release decision: a release decision needs a full run
   [--status open] [--new]` filters findings.
 - `releaseguard gate --format json [--profile p]` gives the decision object.
 - `releaseguard score --format json` gives scores per domain.
-- `releaseguard report --format md` renders a stored run.
+- `releaseguard report --format md|json|html|sarif|junit|badge|card`
+  renders a stored run. `badge` and `card` are SVG summaries without finding
+  details. `audit --report` picks the files a run writes (default md, json,
+  html).
 
 Decisions: `READY`, `READY_WITH_CONDITIONS` (conditions listed must be
 accepted or fixed), `INCONCLUSIVE` (not enough evidence: low coverage,
@@ -215,7 +226,8 @@ NOT_EXECUTED unless the user supplied the artifact; then cite it.
 Over MCP (`releaseguard mcp`), use `record_review` with the same object as
 `review` (agent reviewers only; human reviews go through `releaseguard
 record`), then `run_audit`. MCP `run_audit` is passive only: it never runs
-project code or active tests.
+project code or active tests. MCP `get_report` offers only md, json and
+sarif; use the CLI for the other formats.
 
 ## Final answer template
 
@@ -230,7 +242,8 @@ Run <run id>, revision <revision>, scope <audits or "all applicable">.
 - Conditions: <gate.conditions>
 - Reviews recorded: <control ids and states, reviewer>
 - Not executed: <controls NOT_EXECUTED or ERROR, grouped; missing tools>
-- Not fully analyzed: <files listed by the gate, with the tools concerned>
+- Not fully analyzed: <files listed by the gate, with the tools concerned;
+  git-ignored paths left out (`--include-ignored` audits them)>
 - Limits: <gate.limits>, plus anything not covered by this scope
 
 Next steps

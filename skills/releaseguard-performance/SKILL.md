@@ -25,8 +25,8 @@ Reliability and observability apply to `backend` projects only.
 |---|---|---|
 | RG-15.C1 | agent | Performance hotspots reviewed in code |
 | RG-15.C2 | manual | Load test against objectives (k6 or Locust), active |
-| RG-15.C4 | tool | Small load test of one page (k6), needs `--target` and `--load-test` |
 | RG-15.C3 | tool | Lighthouse on a rendered page, needs `--target` and `--browser`: never attested |
+| RG-15.C4 | tool | Small load test of one page (k6), needs `--target` and `--load-test`: never attested |
 | RG-17.C1 | tool | Outbound calls without timeouts (semgrep): never attested |
 | RG-17.C2 | agent | Backup, restore, RPO and RTO documented and tested |
 | RG-17.C3 | agent | Retries, circuit breakers and degradation |

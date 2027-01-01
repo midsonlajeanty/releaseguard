@@ -26,15 +26,21 @@ are NOT_APPLICABLE. Say so and stop; do not review anyway.
 |---|---|---|
 | RG-12.C1 | agent | Design system and component consistency on rendered pages |
 | RG-12.C2 | manual | Responsive layouts verified with screenshots |
+| RG-12.C3 | tool | Lighthouse best practices, needs `--target` and `--browser`: never attested |
+| RG-12.C4 | tool | Screenshots compared with the `--baseline` run (rg-visual): never attested, triage `rg.visual.changed` |
 | RG-13.C1 | agent | Journeys, states and feedback, heuristic review |
 | RG-13.C2 | manual | Usability validated with real users: never attested by an agent |
+| RG-13.C3 | tool | Lighthouse search engine checks, needs `--target` and `--browser`: never attested |
+| RG-13.C4 | native | Title, meta description, viewport, robots.txt, sitemap (rg-seo): never attested |
 | RG-14.C1 | native | Static markup accessibility (rg-a11y): never attested |
 | RG-14.C2 | tool | axe-core through Lighthouse, needs `--target` and `--browser`: never attested |
+| RG-14.C4 | tool | Every axe-core rule (rg-axe), needs `--target` and `--browser`: never attested |
 | RG-14.C3 | manual | Keyboard and screen reader verification |
 
 Agents review RG-12.C1 and RG-13.C1. Manual controls stay NOT_EXECUTED unless
 the user supplies the artifact (screenshots per viewport, a keyboard or
-screen reader test report); then cite the artifact path. Report the remaining manual
+screen reader test report) or a run with `--browser` kept screenshots in
+`evidence/rg-visual/`; then cite the path. Report the remaining manual
 controls as "needs human verification".
 
 ## 3. Checklist

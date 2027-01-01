@@ -10,5 +10,5 @@ Arguments: $ARGUMENTS
 
 - Run `releaseguard audit --all --profile production`, complete the required agent reviews in mandatory audits, record them, re-run the full audit and evaluate `releaseguard gate --format json`.
 - Pass `--allow-exec` only if the arguments include it or the user explicitly consents.
-- Write review files only under `.releaseguard/`. Do not modify code or the policy.
+- Write review files only under `.releaseguard/`. Do not modify code or the policy, and never run `releaseguard accept`.
 - Answer with the skill's release notes, including the gate limits verbatim.

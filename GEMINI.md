@@ -34,8 +34,10 @@ Commands: `/audit`, `/security`, `/verify`, `/release`.
 6. Active testing only with a URL the user owns or is authorized to test:
    `releaseguard audit pentest --target URL`. Never pass `--yes`,
    `--allow-exec`, `--mutation-tests` or `--auth-header-env` without the
-   user's explicit consent.
+   user's explicit consent. `--fuzz-api`, `--browser`, `--crawl` and
+   `--load-test` each need their own consent.
 7. Never send code or secrets to external services. Never install tools with
    sudo: suggest `releaseguard tools install <tool>` or the package manager.
-8. Never add risk exceptions or relax thresholds in `releaseguard.yaml`: that
-   is the owner's decision.
+8. Never add exceptions (accepted risks or false positives) or relax
+   thresholds in `releaseguard.yaml`, and never run `releaseguard accept`:
+   that is the owner's decision.
