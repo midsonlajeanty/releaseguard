@@ -10,7 +10,7 @@ Installation and a quick start are in the [README](https://github.com/midsonlaje
 | `doctor` | Check environment, configuration and scanners |
 | `discover` | Project profile: languages, components, frameworks, traits |
 | `plan` | Audits, controls and tools that would run, with reasons for anything skipped |
-| `audit [slug...]` | Run audits; `--all`, `--profile`, `--report md,json,html,sarif,junit`, `--out`, `--baseline`, `--gate`, `--strict`, `--dry-run`, `--timeout`, `--concurrency`, `--private`, `--exclude`, `--include-ignored` |
+| `audit [slug...]` | Run audits; `--all`, `--profile`, `--report md,json,html,sarif,junit,badge,card`, `--out`, `--baseline`, `--gate`, `--strict`, `--dry-run`, `--timeout`, `--concurrency`, `--private`, `--exclude`, `--include-ignored` |
 | `report` | Render a stored run in another format |
 | `findings` | Filter findings by severity, audit, status, new |
 | `score` | Scores by domain, coverage, confidence |

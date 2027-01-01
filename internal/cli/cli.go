@@ -74,7 +74,7 @@ func (a *App) commands() []command {
 		{"discover", "Detect languages, frameworks, infrastructure and tests", "discover [--format terminal|json]", cmdDiscover},
 		{"plan", "Show which audits, controls and tools would run", "plan [audit...] [--profile name] [--format terminal|json]", cmdPlan},
 		{"audit", "Run the applicable audits and produce evidence", "audit [audit...|--all] [flags]", cmdAudit},
-		{"report", "Render a stored run in another format", "report [--run id] --format md|json|html|sarif|junit [--output file]", cmdReport},
+		{"report", "Render a stored run in another format", "report [--run id] --format md|json|html|sarif|junit|badge|card [--output file]", cmdReport},
 		{"findings", "List findings of a stored run", "findings [--run id] [--severity min] [--audit slug] [--status s] [--new] [--format terminal|json]", cmdFindings},
 		{"score", "Show scores and coverage of a stored run", "score [--run id] [--format terminal|json]", cmdScore},
 		{"gate", "Evaluate the release decision for a stored run", "gate [--run id] [--profile name] [--strict] [--format terminal|json]", cmdGate},
