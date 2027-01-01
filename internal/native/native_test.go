@@ -110,6 +110,29 @@ func TestDockerfileChecks(t *testing.T) {
 	}
 }
 
+func TestEnvFileIgnoredByGitIsReportedOnlyWhenCopiedIntoAnImage(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		".env":              "DB_PASSWORD=s3cr3t-value\n",
+		"Dockerfile":        "FROM python:3.13-slim\nCOPY . /app\nUSER app\n",
+		"worker/Dockerfile": "FROM python:3.13-slim\nCOPY app.py /app/\nUSER app\n",
+	})
+	prof.GitIgnored = []string{".env"}
+	prof.Files["env"] = nil
+	got := runAll(t, root, prof)
+	if fs := got["rg.config.env-file-in-image"]; len(fs) != 1 || fs[0].Path != "Dockerfile" || fs[0].Line != 2 || fs[0].Severity != model.SeverityHigh {
+		t.Fatalf("an ignored .env copied by COPY . must be reported once, on the COPY line: %+v", fs)
+	}
+	if len(got["rg.config.env-file-secrets"]) != 0 {
+		t.Fatal("an env file ignored by git must not be reported as committed secrets")
+	}
+	if err := os.WriteFile(filepath.Join(root, ".dockerignore"), []byte(".env\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if fs := runAll(t, root, prof)["rg.config.env-file-in-image"]; len(fs) != 0 {
+		t.Fatalf(".dockerignore keeps .env out of the image: %+v", fs)
+	}
+}
+
 func TestDocsAndTests(t *testing.T) {
 	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "go.mod": "module x\n\ngo 1.22\n"})
 	got := runAll(t, root, prof)
