@@ -183,3 +183,27 @@ func TestOnlyPublishingJobsCanWriteContents(t *testing.T) {
 		}
 	}
 }
+
+func TestReleasePleaseOpensNoPullRequestInTheReleaseRun(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(root, ".github/workflows/release-please.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wf struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				ID   string            `yaml:"id"`
+				If   string            `yaml:"if"`
+				With map[string]string `yaml:"with"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(data, &wf); err != nil {
+		t.Fatal(err)
+	}
+	steps := wf.Jobs["release-please"].Steps
+	if len(steps) != 2 || steps[0].ID != "release" || steps[0].With["skip-github-pull-request"] != "true" ||
+		steps[1].With["skip-github-release"] != "true" || !strings.Contains(steps[1].If, "steps.release.outputs.release_created != 'true'") {
+		t.Fatalf("the draft release has no tag yet, so a pull request computed in the same run spans the whole history: %+v", steps)
+	}
+}
