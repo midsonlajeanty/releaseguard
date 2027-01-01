@@ -1,14 +1,10 @@
 # ReleaseGuard
 
-Can this revision ship? ReleaseGuard runs open-source scanners on your project, scores the result and returns a decision with its evidence: `READY`, `READY WITH CONDITIONS`, `BLOCKED` or `INCONCLUSIVE`. Use it as a CLI, in CI, or from a coding agent.
+Can this revision ship? ReleaseGuard runs open-source scanners on your project, adds the reviews you record, scores the result and returns a decision with its evidence: `READY`, `READY WITH CONDITIONS`, `BLOCKED` or `INCONCLUSIVE`. It works as a CLI, in CI and from coding agents.
 
-```text
-$ releaseguard audit
-Decision   BLOCKED
-Score      77/100  (security 52, quality 83)
-Coverage   49% of applicable controls executed, confidence medium
-Findings   3 critical, 22 high, 24 medium, 11 low, 4 info (open)
-```
+This repository audits itself on every push to `main`:
+
+![ReleaseGuard summary of this repository](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/card.svg)
 
 `READY` is not a guarantee: every report lists what was not checked.
 
@@ -16,19 +12,24 @@ Findings   3 critical, 22 high, 24 medium, 11 low, 4 info (open)
 
 ```sh
 go install github.com/midsonlajeanty/releaseguard/cmd/releaseguard@latest
-releaseguard doctor                      # missing scanners
-releaseguard audit                       # every applicable audit
-releaseguard fix-plan                    # what to fix first
-releaseguard verify                      # confirm the fixes
+releaseguard doctor      # which scanners are missing
+releaseguard audit       # every applicable audit
+releaseguard fix-plan    # what to fix first
+releaseguard verify      # confirm the fixes
 ```
 
-Binaries, signature checks, agent plugins (Claude Code, Codex, Cursor, Gemini, MCP) and CI setup: [Install](INSTALL.md).
+Signed binaries, agent plugins (Claude Code, Codex, Cursor, Gemini, MCP), the GitHub Action with badges and a commit status: [Install](INSTALL.md).
 
-Scanners may send package names and versions to vulnerability databases, never source code; `--offline` blocks the network. Project code runs only with `--allow-exec`. Use `--private` for a private project to leave open-source checks out.
+## Safe by default
+
+- Source code never leaves the machine. Scanners may send package names and versions to vulnerability databases; `--offline` stops that.
+- Project code runs only with `--allow-exec`. Traffic to a running app needs `--target` on an address you are allowed to test.
+- Files ignored by git are left out and listed in the report.
 
 ## Next steps
 
 - [Install](INSTALL.md): binaries, signature checks, agent plugins and CI
 - [Usage](USAGE.md): commands, configuration, permissions, data and network, troubleshooting
-- [Audit catalog](AUDIT-CATALOG.md) and [supported stacks](SUPPORT-MATRIX.md)
+- [Audit catalog](AUDIT-CATALOG.md), [supported stacks](SUPPORT-MATRIX.md) and [tool registry](TOOL-REGISTRY.md)
+- [Architecture](ARCHITECTURE.md) and [threat model](THREAT-MODEL.md)
 - [Changelog](https://github.com/midsonlajeanty/releaseguard/blob/main/CHANGELOG.md), [contributing guide](https://github.com/midsonlajeanty/releaseguard/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/midsonlajeanty/releaseguard/blob/main/SECURITY.md)

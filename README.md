@@ -3,47 +3,43 @@
 [![CI](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml/badge.svg)](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/midsonlajeanty/releaseguard)](https://github.com/midsonlajeanty/releaseguard/releases)
 [![License](https://img.shields.io/github/license/midsonlajeanty/releaseguard)](LICENSE)
-[![ReleaseGuard](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/badge.svg)](https://github.com/midsonlajeanty/releaseguard/actions/workflows/ci.yml)
+[![ReleaseGuard](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/badge.svg)](https://github.com/midsonlajeanty/releaseguard/actions/workflows/badges.yml)
 
-Can this revision ship? ReleaseGuard runs open-source scanners on your project, scores the result and returns a decision with its evidence: `READY`, `READY WITH CONDITIONS`, `BLOCKED` or `INCONCLUSIVE`. Use it as a CLI, in CI, or from a coding agent.
+Can this revision ship? ReleaseGuard runs open-source scanners on your project, adds the reviews you record, scores the result and returns a decision with its evidence: `READY`, `READY WITH CONDITIONS`, `BLOCKED` or `INCONCLUSIVE`. It works as a CLI, in CI and from coding agents.
 
-```text
-$ releaseguard audit
-Decision   BLOCKED
-Score      77/100  (security 52, quality 83)
-Coverage   49% of applicable controls executed, confidence medium
-Findings   3 critical, 22 high, 24 medium, 11 low, 4 info (open)
-```
-
-`READY` is not a guarantee: every report lists what was not checked.
-
-ReleaseGuard audits itself on every push to `main`:
+This repository audits itself on every push to `main`:
 
 ![ReleaseGuard summary of this repository](https://raw.githubusercontent.com/midsonlajeanty/releaseguard/releaseguard-badges/card.svg)
+
+`READY` is not a guarantee: every report lists what was not checked.
 
 ## Quick start
 
 ```sh
 go install github.com/midsonlajeanty/releaseguard/cmd/releaseguard@latest
-releaseguard doctor                      # missing scanners
-releaseguard audit                       # every applicable audit
-releaseguard fix-plan                    # what to fix first
-releaseguard verify                      # confirm the fixes
+releaseguard doctor      # which scanners are missing
+releaseguard audit       # every applicable audit
+releaseguard fix-plan    # what to fix first
+releaseguard verify      # confirm the fixes
 ```
 
-Binaries, signature checks, agent plugins (Claude Code, Codex, Cursor, Gemini, MCP) and CI setup: [docs/INSTALL.md](docs/INSTALL.md).
+Signed binaries, agent plugins (Claude Code, Codex, Cursor, Gemini, MCP), the GitHub Action with badges and a commit status: [docs/INSTALL.md](docs/INSTALL.md).
 
-Scanners may send package names and versions to vulnerability databases, never source code; `--offline` blocks the network. Project code runs only with `--allow-exec`. Use `--private` for a private project to leave open-source checks out.
+## Safe by default
+
+- Source code never leaves the machine. Scanners may send package names and versions to vulnerability databases; `--offline` stops that.
+- Project code runs only with `--allow-exec`. Traffic to a running app needs `--target` on an address you are allowed to test.
+- Files ignored by git are left out and listed in the report.
 
 ## Documentation
 
 - [Usage](docs/USAGE.md): commands, configuration, permissions, data and network, troubleshooting
-- [Audit catalog](docs/AUDIT-CATALOG.md) and [supported stacks](docs/SUPPORT-MATRIX.md)
-- [Implementation status](docs/IMPLEMENTATION-STATUS.md) and [changelog](CHANGELOG.md)
+- [Audit catalog](docs/AUDIT-CATALOG.md), [supported stacks](docs/SUPPORT-MATRIX.md) and [tool registry](docs/TOOL-REGISTRY.md)
+- [Architecture](docs/ARCHITECTURE.md), [threat model](docs/THREAT-MODEL.md), [implementation status](docs/IMPLEMENTATION-STATUS.md) and [changelog](CHANGELOG.md)
 
 ## Community
 
-[Contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [support](SUPPORT.md) and [security policy](SECURITY.md). If ReleaseGuard helps you, you can [support its development](https://buymeacoffee.com/midsonlajeanty).
+[Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [support](SUPPORT.md) and [security policy](SECURITY.md). If ReleaseGuard helps you, you can [support its development](https://buymeacoffee.com/midsonlajeanty).
 
 ## License
 
