@@ -39,6 +39,25 @@ golangci-lint run ./...
 
 ## Pull requests
 
-`main` is protected: changes land through pull requests, and lint, the three test jobs, integration, package, self-audit, semgrep, gitleaks, osv-scanner and zizmor must pass on a branch that is up to date with `main`. The release pull request is opened by release-please with `GITHUB_TOKEN`, which starts no workflow, so it gets no checks and an administrator merges it (admins are not held to the protection). Merging it creates a draft release; CI and the security scans run again on `main`, and only when both pass does the release job build, sign and publish the release, which also creates the tag. A failed check leaves only a draft with no tag: fix `main` and run the release job again for that tag and commit, or delete the draft and let the next release pull request carry the fix.
+`main` is protected: changes land through pull requests, and lint, the three test jobs, integration, package, self-audit, semgrep, gitleaks, osv-scanner and zizmor must pass on a branch that is up to date with `main`.
 
 Describe the change, how it was verified (commands and results), and any effect on detection (benchmark numbers before and after). Security-relevant changes (execution, network, permissions, parsing of untrusted input) need a test that exercises the hostile case.
+
+## Continuous integration
+
+- `ci.yml`: lint, tests, integration, package and self-audit. The self-audit runs ReleaseGuard on this repository and sets the `releaseguard` commit status; it has no write access to the repository contents.
+- `security.yml`: Semgrep, Gitleaks, OSV-Scanner and zizmor.
+- `badges.yml`: on pushes to `main` only, audits again and publishes the badge and summary card to the `releaseguard-badges` branch.
+- `docs.yml`: builds the documentation site (`zensical build --strict`) and deploys it to GitHub Pages from `main`.
+- `release-please.yml` and `release.yml`: the release, below.
+
+## Releases
+
+1. release-please opens the release pull request with `GITHUB_TOKEN`, which starts no workflow. It gets no checks, so an administrator merges it (admins are not held to the protection).
+2. Merging it creates a draft release. CI and the security scans run again on that commit, and only when both pass does the release job build, sign and publish the release, which also creates the tag.
+3. In the same run, release-please opens a second release pull request computed from the whole history, because the draft had no tag yet. Close it with a comment saying why, and delete its branch. The next push to `main` opens a correct one from the published tag.
+
+A failed release leaves only a draft with no tag:
+
+- for a transient failure (network, runner), re-run the failed jobs of that release-please run. A re-run uses the original commit, so it never includes a fix;
+- for a real defect, delete the draft, fix `main`, and release the next version with `release-as` in `release/config.json`, removed after the release (commits here have no body, so no `Release-As` footer). Do not reuse the version of the deleted draft: `CHANGELOG.md` and `release/.manifest.json` already name it.

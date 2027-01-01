@@ -14,8 +14,8 @@ when ReleaseGuard says so; your reading of the diff is not verification.
    run lists prioritized tasks and the reviews still needed.
 2. The owner approves which tasks to apply. An auditor agent does not modify
    code; a coding agent applies only approved tasks.
-3. Commit the fixes when the owner agrees. Reviews are bound to the exact
-   revision, so review findings need a new review after the fix.
+3. Commit the fixes when the owner agrees. Reviews are bound to this machine
+   and the revision, so review findings need a new review after the fix.
 4. Run verification.
 
 ## 2. Verify
@@ -84,4 +84,5 @@ releaseguard verify --run <baseline-run-id> --no-color
   template of the `releaseguard` skill.
 
 Never mark a finding fixed because the diff looks right. Never edit
-`releaseguard.yaml` exceptions to make verification pass.
+`releaseguard.yaml` exceptions or run `releaseguard accept` to make
+verification pass.

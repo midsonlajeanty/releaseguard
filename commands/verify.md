@@ -10,5 +10,5 @@ Arguments: $ARGUMENTS
 
 - Run `releaseguard verify --run <id>` with the run id from the arguments, or `latest` when none is given (say which baseline was used).
 - Findings from reviews close only through a new review on the new revision: re-read the code, record under `.releaseguard/`, verify again.
-- Do not modify code and do not edit `releaseguard.yaml`.
+- Do not modify code, do not edit `releaseguard.yaml` and never run `releaseguard accept`.
 - Report verified, still open, unverified, new and new blocking counts, then the new decision with its limits.

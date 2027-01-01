@@ -26,9 +26,10 @@ releaseguard gate --format json
   documentation). Check with `releaseguard policy show production`.
 - Missing scanners leave mandatory controls NOT_EXECUTED, which blocks. Offer
   `releaseguard tools install <tool>`; never install with sudo.
-- `--allow-exec` runs project code (test suite for RG-09.C1, PHPStan, Clippy,
-  cargo-deny, Knip, ESLint, Import Linter, Deptrac, Psalm, PHP_CodeSniffer, Playwright, Django checks, the mypy of the project, tsc, .NET builds, Laravel caches): only with the user's explicit consent.
-  `--mutation-tests` adds cargo-mutants, Stryker, PIT and mutmut, which take long: same rule.
+- `--allow-exec` runs project code (the test suite for RG-09.C1 and the tools
+  listed in the `releaseguard` skill): only with the user's explicit consent.
+  `--mutation-tests` adds cargo-mutants, Stryker, PIT and mutmut, which take
+  long: same rule.
 - Use `--gate` (and `--strict` if the user wants conditions to fail) when the
   exit code matters, for example in CI.
 
@@ -44,8 +45,9 @@ Review them with the specialized skills (`releaseguard-security`,
 `releaseguard-architecture`, `releaseguard-performance`) and
 `references/audit-catalog-guide.md` of the `releaseguard` skill. Record each
 review, then re-run the same full audit so attestations count. Reviews apply
-only to the exact revision they were recorded on (commit plus uncommitted
-changes): any later edit or commit means review again.
+only on this machine and to the revision they were recorded on (commit plus
+uncommitted changes). A commit that changes nothing outside `.releaseguard/`
+keeps them; any other edit means review again.
 
 Do not record PASS to unblock a release. A control you could not fully
 examine is INCONCLUSIVE.
@@ -59,8 +61,8 @@ examine is INCONCLUSIVE.
 | INCONCLUSIVE | Not enough evidence to decide. Not a pass. |
 | BLOCKED | Do not ship. |
 
-Risk acceptance belongs to the owner, through `exceptions` in
-`releaseguard.yaml` with justification and owner. Accepted high or critical
+Accepting a risk or a false positive belongs to the owner, through
+`exceptions` in `releaseguard.yaml` with justification and owner. Accepted high or critical
 risks remain conditions in the gate. Never add exceptions yourself and never
 run `releaseguard accept`: give the owner the command for each finding instead.
 

@@ -52,14 +52,19 @@ GitHub Actions, pinned to a commit:
 
 ### Badge, summary card and commit status
 
-The action can publish a badge and a summary card on every push to the default branch, and set a `releaseguard` status on every commit, pull requests included. Both are off by default because they need write permissions on that job:
+The action can set a `releaseguard` commit status (input `status`) and publish a badge and a summary card (input `badges`). Both are off by default because they need write permissions. Give each job only the one it uses, as this repository does in `ci.yml` and `badges.yml`:
 
 ```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 jobs:
   releaseguard:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       statuses: write
     steps:
       - uses: actions/checkout@<commit-sha>
@@ -67,16 +72,35 @@ jobs:
           persist-credentials: false
       - uses: midsonlajeanty/releaseguard@<commit-sha>
         with:
-          badges: true
           status: true
+
+  badges:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@<commit-sha>
+        with:
+          persist-credentials: false
+      - uses: midsonlajeanty/releaseguard@<commit-sha>
+        with:
+          badges: true
 ```
 
-The images go to the `releaseguard-badges` branch (input `badge-branch`), in a single commit replaced on each push. They carry only the decision, the scores, the coverage, open findings per severity, the policy, the revision and the date: never finding titles, paths or tool output. Then add them to the README (with your branch name if you set `badge-branch`):
+Status:
 
-- public repository: `![ReleaseGuard](https://raw.githubusercontent.com/<owner>/<repo>/releaseguard-badges/badge.svg)` (and `card.svg`);
-- private repository: `![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)`, a relative link that GitHub serves to people who can read the repository. Not verified yet on a private repository.
+- `success` for `READY` and `READY WITH CONDITIONS`; `failure` for `BLOCKED` and `INCONCLUSIVE`, and for `READY WITH CONDITIONS` too when `strict: true`;
+- `failure` as well when the audit step fails after writing its report, and `error` when the audit produced no result;
+- skipped on pull requests from forks, whose token cannot write statuses.
 
-The status is `success` for `READY` and `READY WITH CONDITIONS`, `failure` for `BLOCKED` and `INCONCLUSIVE`, and `failure` for `READY WITH CONDITIONS` too when `strict: true`. It is `failure` as well when the audit step fails after writing its report, and `error` when the audit produced no result. It is skipped on pull requests from forks, whose token cannot write statuses. The HTML report shows both images and the Markdown to copy. Without the action, `releaseguard audit --report badge,card` writes `releaseguard-report.badge.svg` and `releaseguard-report.card.svg`.
+Badges:
+
+- published only on pushes to the default branch, outside forks, to the `releaseguard-badges` branch (input `badge-branch`, which must not be the default branch), as a single commit force-pushed each time. The push replaces the whole history of that branch, so name a branch used for nothing else;
+- they carry only the decision, the scores, the coverage, open findings per severity, the policy, the revision and the date: never finding titles, paths or tool output. On a public repository the branch is public;
+- add them to the README (with your branch name if you set `badge-branch`). Public repository: `![ReleaseGuard](https://raw.githubusercontent.com/<owner>/<repo>/releaseguard-badges/badge.svg)` (and `card.svg`). Private repository: `![ReleaseGuard](../../raw/releaseguard-badges/badge.svg)`, a relative link that GitHub serves to people who can read the repository (not verified yet on a private repository).
+
+The HTML report shows both images and the Markdown to copy. Without the action, `releaseguard audit --report badge,card` writes `releaseguard-report.badge.svg` and `releaseguard-report.card.svg`.
 
 Templates for [GitLab CI](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/gitlab/releaseguard.gitlab-ci.yml) and [Jenkins](https://github.com/midsonlajeanty/releaseguard/blob/main/ci/jenkins/Jenkinsfile).
 
