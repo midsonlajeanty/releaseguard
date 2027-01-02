@@ -116,6 +116,9 @@ func Resolve(name string, cfg *config.Config) (Effective, error) {
 	}
 	eff := Effective{Profile: p, leftOut: map[string]bool{}}
 	for _, m := range cfg.Audits.Mandatory {
+		if a, ok := catalog.MustLoad().Audit(m); ok {
+			m = a.Slug
+		}
 		if !slices.Contains(eff.Mandatory, m) && !slices.Contains(eff.Mandatory, all) {
 			eff.Mandatory = append(eff.Mandatory, m)
 		}
@@ -263,7 +266,7 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 			errored = append(errored, a.ID)
 		case a.State == model.StateNotExecuted, a.State == model.StateSkipped:
 			missing = append(missing, a.ID)
-		case a.State == model.StateInconclusive && !slices.ContainsFunc(a.Controls, decided):
+		case a.State == model.StateInconclusive && !slices.ContainsFunc(a.Controls, func(c model.ControlResult) bool { return c.State.Executed() }):
 			missing = append(missing, a.ID)
 		}
 	}
@@ -330,6 +333,11 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 		for _, au := range run.Audits {
 			if au.Selected || au.State == model.StateNotApplicable {
 				continue
+			}
+			if audit, ok := catalog.MustLoad().Audit(au.Slug); ok {
+				if applies, _ := catalog.Applies(audit.AppliesWhen, run.Project); !applies {
+					continue
+				}
 			}
 			if eff.IsMandatory(au.Slug) && !eff.leftOut[au.Slug] {
 				mandatory = append(mandatory, au.Slug)
@@ -412,10 +420,6 @@ func limits(run *model.AuditRun, eff Effective) []string {
 		out = append(out, "Scanners honored suppression files committed in the repository: "+strings.Join(run.Suppressions, ", ")+". Review them as part of the release.")
 	}
 	return out
-}
-
-func decided(c model.ControlResult) bool {
-	return c.State == model.StatePass || c.State == model.StateFail || c.State == model.StateWarning
 }
 
 // setAside tells findings set aside by releaseguard.yaml from heuristics settled by review triage, which needs no condition.

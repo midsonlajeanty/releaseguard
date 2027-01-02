@@ -340,6 +340,9 @@ func decisionExit(d model.Decision, strict bool) error {
 		if strict {
 			return exitWith(ExitConditions)
 		}
+	case model.DecisionReady:
+	default:
+		return exitWith(ExitInconclusive)
 	}
 	return nil
 }

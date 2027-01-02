@@ -73,7 +73,7 @@ func (oasdiffAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	}
 	combined := Output{Status: model.ExecOK}
 	compared := 0
-	for i, spec := range groupFiles(rc.Profile, "openapi") {
+	for i, spec := range rc.Profile.FilesOf("openapi") {
 		if _, err := released(spec); err != nil {
 			continue
 		}

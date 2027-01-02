@@ -46,7 +46,7 @@ func auditResults(p *Plan, results []toolResult, findings []model.Finding, attes
 			}
 			fs := byControl[pc.Control.ID]
 			cr.Findings = len(fs)
-			if cr.State != model.StateNotApplicable && cr.State != model.StateSkipped {
+			if cr.State != model.StateNotApplicable && cr.State != model.StateSkipped && cr.State != model.StateNotExecuted && cr.State != model.StateError {
 				cr.State = withFindings(cr.State, fs)
 			}
 			ar.Controls = append(ar.Controls, cr)

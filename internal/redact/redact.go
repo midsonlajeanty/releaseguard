@@ -20,6 +20,11 @@ var patterns = []*regexp.Regexp{
 
 var assignment = regexp.MustCompile(`(?i)((?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth)[A-Za-z0-9_\-]*(?:\\*["'])?\s*[:=]\s*\\*["'])([^"'\s]{4,}?)(\\*["'])`)
 
+var (
+	envAssignment  = regexp.MustCompile(`\b([A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY)[A-Z0-9_]*=)([^\s"'\\$][^\s"'\\]{3,})`)
+	yamlAssignment = regexp.MustCompile(`(?im)^(\s*[a-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[a-z0-9_-]*:[ \t]+)([^\s"'\\$#{}\[\]&*|>][^\s"'\\]{3,})`)
+)
+
 func String(s string) string {
 	for i, re := range patterns {
 		if i == len(patterns)-1 {
@@ -28,7 +33,9 @@ func String(s string) string {
 		}
 		s = re.ReplaceAllString(s, Mask)
 	}
-	return assignment.ReplaceAllString(s, "${1}"+Mask+"${3}")
+	s = assignment.ReplaceAllString(s, "${1}"+Mask+"${3}")
+	s = envAssignment.ReplaceAllString(s, "${1}"+Mask)
+	return yamlAssignment.ReplaceAllString(s, "${1}"+Mask)
 }
 
 func Bytes(b []byte) ([]byte, bool) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -75,5 +76,24 @@ func TestCoverageReadsEachFormat(t *testing.T) {
 	_ = os.Chtimes(filepath.Join(root, "shop/price.py"), time.Now(), time.Now())
 	if out, _ := (coverage{}).Run(context.Background(), tools.RunContext{Root: root, Options: tools.Options{Coverage: []string{report}}}); len(out.Unanalyzed) != 1 || !strings.Contains(out.Unanalyzed[0].Reason, "code changed") {
 		t.Errorf("stale report: %+v", out.Unanalyzed)
+	}
+}
+
+func TestAnUnreadableDirectoryDoesNotStopCoverage(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("POSIX permissions")
+	}
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "main.go"), []byte("package main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	locked := filepath.Join(root, "data")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(locked, 0o755) })
+	index, err := projectFiles(root)
+	if err != nil || len(index) == 0 {
+		t.Fatalf("a volume the user cannot read must be skipped, not fail coverage: %v %v", index, err)
 	}
 }

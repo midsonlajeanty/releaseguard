@@ -156,12 +156,32 @@ func TestEnvFileInImageFollowsDockerIgnoreRules(t *testing.T) {
 	}
 }
 
+func TestAnEarlierBuildStageIsNotAnUnpinnedImage(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		"Dockerfile": "FROM golang:1.23 AS Build\nRUN go build\nFROM build AS test\nUSER app\n",
+	})
+	if got := runAll(t, root, prof)["rg.config.docker-unpinned-base"]; len(got) != 0 {
+		t.Fatalf("FROM build names a stage of this Dockerfile, not an image: %+v", got)
+	}
+}
+
 func TestDocsAndTests(t *testing.T) {
 	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "go.mod": "module x\n\ngo 1.22\n"})
 	got := runAll(t, root, prof)
 	for _, rule := range []string{"rg.docs.missing-readme", "rg.docs.missing-license", "rg.tests.none"} {
 		if len(got[rule]) == 0 {
 			t.Errorf("expected %s", rule)
+		}
+	}
+}
+
+func TestDocsAcceptCommonFileNames(t *testing.T) {
+	readme := "= Project\n\n== Install\n\n" + strings.Repeat("Run the installer and read the guide. ", 12)
+	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "README.adoc": readme, "LICENSE-MIT": "MIT\n", "LICENSE-APACHE": "Apache\n", "CHANGELOG.rst": "1.0\n"})
+	got := runAll(t, root, prof)
+	for _, rule := range []string{"rg.docs.missing-readme", "rg.docs.missing-license", "rg.docs.missing-changelog"} {
+		if len(got[rule]) != 0 {
+			t.Errorf("%s raised although the file exists under a common name", rule)
 		}
 	}
 }

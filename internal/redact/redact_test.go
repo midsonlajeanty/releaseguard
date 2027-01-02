@@ -45,3 +45,16 @@ func TestURLCredentialKeepsHost(t *testing.T) {
 		t.Fatalf("unexpected: %q", got)
 	}
 }
+
+func TestUnquotedEnvAndYAMLSecretsAreMasked(t *testing.T) {
+	for _, c := range []string{"ENV DB_PASSWORD=hunter22secret", "export API_KEY=abcd1234efgh", "  password: hunter22secret"} {
+		if got := String(c); strings.Contains(got, "hunter22secret") || strings.Contains(got, "abcd1234efgh") {
+			t.Errorf("unquoted secret not redacted: %q -> %q", c, got)
+		}
+	}
+	for _, c := range []string{"password = get_user(id)", "TOKEN=$GITHUB_TOKEN", "token: ${{ secrets.TOKEN }}"} {
+		if got := String(c); got != c {
+			t.Errorf("a reference, not a secret, was altered: %q -> %q", c, got)
+		}
+	}
+}

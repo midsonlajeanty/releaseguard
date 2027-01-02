@@ -587,8 +587,12 @@ func (d *discoverer) detectManifest(abs, rel, name string) {
 	}
 	comp.Frameworks = keys(frameworks)
 	comp.Kinds = keys(kinds)
-	for _, existing := range d.components {
+	for i, existing := range d.components {
 		if existing.Path == comp.Path && existing.Ecosystem == comp.Ecosystem {
+			if existing.Dependencies == 0 && comp.Dependencies > 0 {
+				comp.Lockfiles = append(existing.Lockfiles, comp.Lockfiles...)
+				d.components[i] = comp
+			}
 			return
 		}
 	}

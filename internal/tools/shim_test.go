@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/midsonlajeanty/releaseguard/internal/model"
 )
 
 func TestResolveRejectsMiseShimWithoutVersion(t *testing.T) {
@@ -178,5 +180,19 @@ func TestExplicitPathIsKeptForAToolInstalledByMise(t *testing.T) {
 	env := withOwnDir(binary, map[string]string{"PATH": "/no-programs"})
 	if env["PATH"] != "/no-programs" {
 		t.Fatalf("a PATH set by the adapter must be kept, it stops the tool from running programs: %q", env["PATH"])
+	}
+}
+
+func TestAToolKilledByASignalIsNotClean(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX signal")
+	}
+	bin := filepath.Join(t.TempDir(), "crash")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nkill -ABRT $$\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := run(context.Background(), RunContext{Binary: bin, Timeout: 10 * time.Second}, t.TempDir(), nil)
+	if err != nil || out.Status != model.ExecFailed {
+		t.Fatalf("a crashed tool must not be read as a clean run: %+v %v", out, err)
 	}
 }

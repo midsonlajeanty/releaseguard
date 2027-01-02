@@ -393,3 +393,15 @@ func TestGateRefusesARunFileNamingAnotherSealedRun(t *testing.T) {
 		t.Fatalf("gate accepted a run file that borrows another run's seal: %d %s", code, e)
 	}
 }
+
+func TestGateFailsOnAMissingOrUnknownDecision(t *testing.T) {
+	for _, d := range []model.Decision{"", "MAYBE"} {
+		var e *exitError
+		if err := decisionExit(d, false); !errors.As(err, &e) || e.code != ExitInconclusive {
+			t.Fatalf("decision %q must not pass a CI gate: %v", d, err)
+		}
+	}
+	if err := decisionExit(model.DecisionReady, true); err != nil {
+		t.Fatalf("READY must pass: %v", err)
+	}
+}

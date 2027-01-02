@@ -138,10 +138,6 @@ func lowerLines(path string) []string {
 	return lines
 }
 
-func groupFiles(p model.ProjectProfile, group string) []string {
-	return p.FilesOf(group)
-}
-
 func has(p model.ProjectProfile, group, reason string) (bool, string) {
 	if len(p.FilesOf(group)) == 0 {
 		return false, reason
@@ -370,13 +366,21 @@ func (gitleaksAdapter) Applicable(model.ProjectProfile) (bool, string) { return 
 func (gitleaksAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	report := filepath.Join(rc.TempDir, "gitleaks.json")
 	mode := []string{"dir", rc.Root}
-	if rc.Options.GitleaksHistory {
+	// git log runs the diff drivers of the audited repository's own .git config, so history needs the consent given for project code.
+	history := rc.Options.GitleaksHistory && rc.Permissions.ExecProject
+	if history {
 		mode = []string{"git", rc.Root}
 	}
 	args := append(mode, "--report-format", "json", "--report-path", report, "--redact", "--no-banner", "--exit-code", "0", "--log-level", "error")
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
+	}
+	if history && len(out.Stderr) > 0 {
+		return failed(out, "the history scan logged errors: "+firstLine(string(out.Stderr)))
+	}
+	if rc.Options.GitleaksHistory && !history {
+		out.Reason = "tools.gitleaks.history is ignored without --allow-exec: the working tree was scanned"
 	}
 	raw, err := os.ReadFile(report)
 	if err != nil {
@@ -405,13 +409,17 @@ func (gitleaksAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 		if strings.HasPrefix(l.RuleID, "generic") {
 			conf = model.ConfidenceMedium
 		}
+		fingerprint := ""
+		if l.Commit != "" {
+			fingerprint = l.Commit + ":" + rel + ":" + l.RuleID + ":" + strconv.Itoa(l.StartLine)
+		}
 		out.Findings = append(out.Findings, RawFinding{
 			RuleID: "gitleaks." + l.RuleID, Title: "Secret detected: " + l.RuleID, Description: l.Description,
 			Severity: model.SeverityHigh, Confidence: conf, Kind: model.KindDetected,
 			Path: rel, Line: l.StartLine, EndLine: l.EndLine, Column: l.StartColumn,
 			CWE: []string{"CWE-798"}, References: cweRefs([]string{"CWE-798"}),
 			Recommendation: "Remove the secret from the repository, rotate it, and load it from a secret manager or environment.",
-			ControlID:      "RG-05.C1", Fingerprint: l.Commit + ":" + rel + ":" + l.RuleID,
+			ControlID:      "RG-05.C1", Fingerprint: fingerprint,
 		})
 	}
 	return out, nil
@@ -514,7 +522,7 @@ func (osvAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 				}
 				summary, fixed, cves := "", map[string]bool{}, []string{}
 				for _, v := range pkg.Vulnerabilities {
-					if !contains(g.IDs, v.ID) {
+					if !slices.Contains(g.IDs, v.ID) {
 						continue
 					}
 					if summary == "" {
@@ -524,7 +532,7 @@ func (osvAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 						}
 					}
 					for _, a := range append([]string{v.ID}, v.Aliases...) {
-						if strings.HasPrefix(a, "CVE-") && !contains(cves, a) {
+						if strings.HasPrefix(a, "CVE-") && !slices.Contains(cves, a) {
 							cves = append(cves, a)
 						}
 					}
@@ -641,8 +649,16 @@ func (trivyAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	if rc.Offline() {
 		args = append(args, "--skip-check-update")
 	}
+	for _, name := range []string{".trivyignore.yaml", ".trivyignore"} {
+		ignore := filepath.Join(rc.Root, name)
+		if fi, err := os.Lstat(ignore); err == nil && fi.Mode().IsRegular() {
+			args = append(args, "--ignorefile", ignore)
+			break
+		}
+	}
 	args = append(args, rc.Root)
-	out, err := run(ctx, rc, rc.Root, nil, args...)
+	// Trivy reads trivy.yaml from its working directory, and that file can skip files without being listed as a suppression.
+	out, err := run(ctx, rc, rc.TempDir, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
 	}
@@ -703,7 +719,7 @@ func (zizmorAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (zizmorAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"--format", "json", "--offline", "--no-progress"}, abs(rc.Root, groupFiles(rc.Profile, "github-workflow"))...)
+	args := append([]string{"--format", "json", "--offline", "--no-progress"}, abs(rc.Root, rc.Profile.FilesOf("github-workflow"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -712,7 +728,7 @@ func (zizmorAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 		return failed(out, fmt.Sprintf("zizmor exited with %d: %s", out.ExitCode, out.Reason))
 	}
 	if bytes.Contains(out.Stderr, []byte("failed to parse input")) {
-		for _, w := range groupFiles(rc.Profile, "github-workflow") {
+		for _, w := range rc.Profile.FilesOf("github-workflow") {
 			if !bytes.Contains(out.Stderr, []byte("completed "+abs(rc.Root, []string{w})[0]+"\n")) {
 				out.unanalyzed(w, 0, "invalid workflow")
 			}
@@ -795,7 +811,7 @@ func (actionlintAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (actionlintAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"-format", "{{json .}}", "-no-color"}, abs(rc.Root, groupFiles(rc.Profile, "github-workflow"))...)
+	args := append([]string{"-format", "{{json .}}", "-no-color"}, abs(rc.Root, rc.Profile.FilesOf("github-workflow"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -851,7 +867,7 @@ func (hadolintAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (hadolintAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"--format", "json", "--no-fail"}, abs(rc.Root, groupFiles(rc.Profile, "dockerfile"))...)
+	args := append([]string{"--format", "json", "--no-fail"}, abs(rc.Root, rc.Profile.FilesOf("dockerfile"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -905,7 +921,7 @@ func (shellcheckAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (shellcheckAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	files := groupFiles(rc.Profile, "shell")
+	files := rc.Profile.FilesOf("shell")
 	var combined Output
 	var raws [][]byte
 	for start := 0; start < len(files); start += 200 {
@@ -1223,15 +1239,6 @@ func firstJSONObject(b []byte) []byte {
 		return b
 	}
 	return raw
-}
-
-func contains(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }
 
 func sortedKeys(m map[string]bool) []string {

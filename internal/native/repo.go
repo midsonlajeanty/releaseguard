@@ -124,7 +124,7 @@ func (configCheck) Applicable(model.ProjectProfile) (bool, string) { return true
 var (
 	envAssignment   = regexp.MustCompile(`^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(\S+)`)
 	sensitiveKey    = regexp.MustCompile(`(?i)(secret|password|passwd|token|api_?key|app_key|_key$|private|credential|database_url|dsn|signing|encryption)`)
-	dockerFrom      = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)`)
+	dockerFrom      = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?`)
 	dockerUser      = regexp.MustCompile(`(?i)^\s*USER\s+(\S+)`)
 	copiesContext   = regexp.MustCompile(`(?i)^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\./?\s`)
 	copiesFromStage = regexp.MustCompile(`(?i)\s--from=`)
@@ -159,11 +159,16 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 		content := readText(filepath.Join(rc.Root, filepath.FromSlash(rel)))
 		lines := splitLines(content)
 		lastUser, lastFrom := "", 0
+		stages := map[string]bool{}
 		for i, line := range lines {
 			if m := dockerFrom.FindStringSubmatch(line); m != nil {
 				lastFrom, lastUser = i+1, ""
 				image := m[1]
-				if image != "scratch" && !strings.Contains(image, "@sha256:") && !strings.HasPrefix(image, "$") {
+				stage := stages[strings.ToLower(image)]
+				if m[2] != "" {
+					stages[strings.ToLower(m[2])] = true
+				}
+				if !stage && image != "scratch" && !strings.Contains(image, "@sha256:") && !strings.HasPrefix(image, "$") {
 					name := image[strings.LastIndex(image, "/")+1:]
 					if !strings.Contains(name, ":") || strings.HasSuffix(image, ":latest") {
 						out = append(out, tools.RawFinding{
@@ -342,7 +347,7 @@ func (docs) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) 
 			ControlID: control, Recommendation: rec, Fingerprint: rule,
 		})
 	}
-	readme, ok := exists(rc.Root, "README.md", "README.rst", "README.txt", "README", "readme.md", "Readme.md")
+	readme, ok := rootFile(rc.Root, "readme")
 	if !ok {
 		missing("rg.docs.missing-readme", "No README at the repository root", "RG-20.C1", model.SeverityHigh, "Add a README covering purpose, installation, configuration, usage and support.")
 	} else {
@@ -362,13 +367,13 @@ func (docs) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) 
 		}
 	}
 	private := rc.Profile.Has(model.TraitPrivate)
-	if _, ok := exists(rc.Root, "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "LICENCE"); !ok && !private {
+	if _, ok := rootFile(rc.Root, "license", "licence", "copying"); !ok && !private {
 		missing("rg.docs.missing-license", "No license file", "RG-19.C1", model.SeverityMedium, "Declare a license (SPDX identifier) in a LICENSE file, or state that the code is proprietary.")
 	}
 	if _, ok := exists(rc.Root, "SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"); !ok && !private {
 		missing("rg.docs.missing-security-policy", "No security policy (SECURITY.md)", "RG-20.C1", model.SeverityLow, "Add SECURITY.md with a private vulnerability reporting channel.")
 	}
-	if _, ok := exists(rc.Root, "CHANGELOG.md", "CHANGELOG", "CHANGES.md", "HISTORY.md"); !ok {
+	if _, ok := rootFile(rc.Root, "changelog", "changes", "history"); !ok {
 		missing("rg.docs.missing-changelog", "No changelog", "RG-20.C1", model.SeverityLow, "Maintain CHANGELOG.md, ideally generated from conventional commits.")
 	}
 	if rc.Profile.Has("api") && len(rc.Profile.FilesOf("openapi")) == 0 && !hasAPI(rc.Profile, "graphql") && !hasAPI(rc.Profile, "grpc") {

@@ -68,7 +68,7 @@ type vacuumResult struct {
 func (vacuumAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	combined := Output{Status: model.ExecOK}
 	var raws [][]byte
-	for _, spec := range groupFiles(rc.Profile, "openapi") {
+	for _, spec := range rc.Profile.FilesOf("openapi") {
 		// vacuum loads vacuum.conf.yaml from its working directory even with --config, so it must start outside the repository.
 		out, err := run(ctx, rc, rc.TempDir, nil, "spectral-report", "--remote=false", "--no-update-check", "--no-style", "--no-pretty", "--stdout", abs(rc.Root, []string{spec})[0])
 		if err != nil || out.Status != model.ExecOK {

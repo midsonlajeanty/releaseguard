@@ -166,8 +166,20 @@ func TestExplicitSelectionIsNotAReleaseDecision(t *testing.T) {
 		t.Fatalf("production: got %s", g.Decision)
 	}
 	run.Audits[len(run.Audits)-1] = model.AuditResult{ID: "RG-12", Slug: "design", State: model.StateSkipped}
+	run.Project.Traits = []string{"web-ui"}
 	if g := eval(t, run, "standard", nil); g.Decision != model.DecisionReadyConditions {
 		t.Fatalf("an optional audit left out: got %s", g.Decision)
+	}
+}
+
+func TestSelectionIgnoresMandatoryAuditsThatDoNotApply(t *testing.T) {
+	run := baseRun()
+	run.Selection = []string{"security"}
+	run.Audits = append(run.Audits, model.AuditResult{ID: "RG-07", Slug: "api", State: model.StateSkipped})
+	for _, r := range eval(t, run, "comprehensive", nil).Reasons {
+		if strings.Contains(r.Message, "api") {
+			t.Fatalf("the project has no API, so the api audit is not missing from the selection: %s", r.Message)
+		}
 	}
 }
 
@@ -325,5 +337,17 @@ func TestTriagedHeuristicIsNotAnException(t *testing.T) {
 	run.Findings = []model.Finding{{ID: "H", Severity: model.SeverityLow, Kind: model.KindHeuristic, Status: model.StatusFalsePositive, StatusReason: "detector code (agent:ai-code-integrity-auditor)"}}
 	if g := eval(t, run, "standard", nil); g.Decision != model.DecisionReady {
 		t.Fatalf("a heuristic settled by review triage needs no condition: %s %v", g.Decision, g.Reasons)
+	}
+}
+
+func TestMandatoryAuditsAcceptIDsAndAnyCase(t *testing.T) {
+	cfg := config.Default()
+	cfg.Audits.Mandatory = []string{"RG-11", "Accessibility"}
+	eff, err := Resolve("standard", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !eff.IsMandatory("database") || !eff.IsMandatory("accessibility") {
+		t.Fatalf("an audit id or capitalized slug accepted by validation must be enforced: %v", eff.Mandatory)
 	}
 }

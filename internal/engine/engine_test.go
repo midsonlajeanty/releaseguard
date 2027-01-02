@@ -73,6 +73,17 @@ func TestHeuristicUpgradedWhenConfirmedByTool(t *testing.T) {
 	}
 }
 
+func TestHeuristicUpgradedWhenConfirmedByReview(t *testing.T) {
+	h := finding("rg-integrity", "rg.integrity.x", "a.py", 3, model.SeverityHigh, "RG-05.C2", "798")
+	h.Kind, h.Status = model.KindHeuristic, model.StatusNeedsReview
+	r := finding("review", "review.x", "a.py", 3, model.SeverityHigh, "RG-05.C2", "798")
+	r.Kind = model.KindReview
+	out := dedupe([]model.Finding{h, r})
+	if len(out) != 1 || out[0].Kind != model.KindReview || out[0].Status != model.StatusOpen {
+		t.Fatalf("a reviewer-confirmed finding must not stay a heuristic to triage: %+v", out)
+	}
+}
+
 func TestExceptions(t *testing.T) {
 	now := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	merged := dedupe([]model.Finding{

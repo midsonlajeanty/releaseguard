@@ -51,10 +51,10 @@ func (kubeLinterAdapter) Run(ctx context.Context, rc RunContext) (Output, error)
 	if err := os.WriteFile(cfg, []byte("checks: {}\n"), 0o600); err != nil {
 		return Output{}, err
 	}
-	targets := abs(rc.Root, groupFiles(rc.Profile, "kubernetes"))
+	targets := abs(rc.Root, rc.Profile.FilesOf("kubernetes"))
 	charts := map[string]string{}
 	skipped := Output{}
-	for i, chart := range groupFiles(rc.Profile, "helm") {
+	for i, chart := range rc.Profile.FilesOf("helm") {
 		dir := path.Dir(chart)
 		copied := filepath.Join(rc.TempDir, "charts", strconv.Itoa(i))
 		if err := copyChart(rc.Root, dir, copied, &skipped); err != nil {

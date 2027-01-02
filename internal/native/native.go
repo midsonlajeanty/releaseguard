@@ -96,6 +96,19 @@ func isCodeComment(line string) bool {
 	return strings.HasPrefix(t, "#") || strings.HasPrefix(t, "//") || strings.HasPrefix(t, "*") || strings.HasPrefix(t, "/*") || strings.HasPrefix(t, "--")
 }
 
+func rootFile(root string, prefixes ...string) (string, bool) {
+	entries, _ := os.ReadDir(root)
+	for _, e := range entries {
+		name := strings.ToLower(e.Name())
+		for _, p := range prefixes {
+			if e.Type().IsRegular() && strings.HasPrefix(name, p) {
+				return e.Name(), true
+			}
+		}
+	}
+	return "", false
+}
+
 func exists(root string, names ...string) (string, bool) {
 	for _, n := range names {
 		if _, err := os.Stat(filepath.Join(root, n)); err == nil {
