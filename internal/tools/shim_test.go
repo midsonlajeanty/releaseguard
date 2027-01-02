@@ -57,7 +57,8 @@ func TestResolveRunsTheBinaryBehindAMiseShim(t *testing.T) {
 		t.Fatalf("the shim must be resolved to the installed binary: %+v", res)
 	}
 	got, _ := os.ReadFile(log)
-	if strings.TrimSpace(string(got)) != home {
+	want, _ := filepath.EvalSymlinks(home)
+	if strings.TrimSpace(string(got)) != want {
 		t.Fatalf("mise which must run from the home directory, not from a project or the shared temp directory: %s", got)
 	}
 }
