@@ -124,7 +124,7 @@ func (configCheck) Applicable(model.ProjectProfile) (bool, string) { return true
 var (
 	envAssignment   = regexp.MustCompile(`^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(\S+)`)
 	sensitiveKey    = regexp.MustCompile(`(?i)(secret|password|passwd|token|api_?key|app_key|_key$|private|credential|database_url|dsn|signing|encryption)`)
-	dockerFrom      = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)`)
+	dockerFrom      = regexp.MustCompile(`(?i)^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?`)
 	dockerUser      = regexp.MustCompile(`(?i)^\s*USER\s+(\S+)`)
 	copiesContext   = regexp.MustCompile(`(?i)^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\./?\s`)
 	copiesFromStage = regexp.MustCompile(`(?i)\s--from=`)
@@ -159,11 +159,16 @@ func (configCheck) Run(ctx context.Context, rc tools.RunContext) (tools.Output, 
 		content := readText(filepath.Join(rc.Root, filepath.FromSlash(rel)))
 		lines := splitLines(content)
 		lastUser, lastFrom := "", 0
+		stages := map[string]bool{}
 		for i, line := range lines {
 			if m := dockerFrom.FindStringSubmatch(line); m != nil {
 				lastFrom, lastUser = i+1, ""
 				image := m[1]
-				if image != "scratch" && !strings.Contains(image, "@sha256:") && !strings.HasPrefix(image, "$") {
+				stage := stages[strings.ToLower(image)]
+				if m[2] != "" {
+					stages[strings.ToLower(m[2])] = true
+				}
+				if !stage && image != "scratch" && !strings.Contains(image, "@sha256:") && !strings.HasPrefix(image, "$") {
 					name := image[strings.LastIndex(image, "/")+1:]
 					if !strings.Contains(name, ":") || strings.HasSuffix(image, ":latest") {
 						out = append(out, tools.RawFinding{

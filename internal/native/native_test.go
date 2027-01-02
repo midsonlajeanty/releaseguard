@@ -156,6 +156,15 @@ func TestEnvFileInImageFollowsDockerIgnoreRules(t *testing.T) {
 	}
 }
 
+func TestAnEarlierBuildStageIsNotAnUnpinnedImage(t *testing.T) {
+	root, prof := project(t, map[string]string{
+		"Dockerfile": "FROM golang:1.23 AS Build\nRUN go build\nFROM build AS test\nUSER app\n",
+	})
+	if got := runAll(t, root, prof)["rg.config.docker-unpinned-base"]; len(got) != 0 {
+		t.Fatalf("FROM build names a stage of this Dockerfile, not an image: %+v", got)
+	}
+}
+
 func TestDocsAndTests(t *testing.T) {
 	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "go.mod": "module x\n\ngo 1.22\n"})
 	got := runAll(t, root, prof)
