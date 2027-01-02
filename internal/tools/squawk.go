@@ -60,7 +60,7 @@ func (squawkAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	if err := os.WriteFile(cfg, nil, 0o600); err != nil {
 		return Output{}, err
 	}
-	args := append([]string{"--config", cfg, "--reporter", "json"}, abs(rc.Root, groupFiles(rc.Profile, "sql-migration"))...)
+	args := append([]string{"--config", cfg, "--reporter", "json"}, abs(rc.Root, rc.Profile.FilesOf("sql-migration"))...)
 	out, err := run(ctx, rc, rc.TempDir, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err

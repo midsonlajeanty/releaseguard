@@ -138,10 +138,6 @@ func lowerLines(path string) []string {
 	return lines
 }
 
-func groupFiles(p model.ProjectProfile, group string) []string {
-	return p.FilesOf(group)
-}
-
 func has(p model.ProjectProfile, group, reason string) (bool, string) {
 	if len(p.FilesOf(group)) == 0 {
 		return false, reason
@@ -526,7 +522,7 @@ func (osvAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 				}
 				summary, fixed, cves := "", map[string]bool{}, []string{}
 				for _, v := range pkg.Vulnerabilities {
-					if !contains(g.IDs, v.ID) {
+					if !slices.Contains(g.IDs, v.ID) {
 						continue
 					}
 					if summary == "" {
@@ -536,7 +532,7 @@ func (osvAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 						}
 					}
 					for _, a := range append([]string{v.ID}, v.Aliases...) {
-						if strings.HasPrefix(a, "CVE-") && !contains(cves, a) {
+						if strings.HasPrefix(a, "CVE-") && !slices.Contains(cves, a) {
 							cves = append(cves, a)
 						}
 					}
@@ -723,7 +719,7 @@ func (zizmorAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (zizmorAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"--format", "json", "--offline", "--no-progress"}, abs(rc.Root, groupFiles(rc.Profile, "github-workflow"))...)
+	args := append([]string{"--format", "json", "--offline", "--no-progress"}, abs(rc.Root, rc.Profile.FilesOf("github-workflow"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -732,7 +728,7 @@ func (zizmorAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 		return failed(out, fmt.Sprintf("zizmor exited with %d: %s", out.ExitCode, out.Reason))
 	}
 	if bytes.Contains(out.Stderr, []byte("failed to parse input")) {
-		for _, w := range groupFiles(rc.Profile, "github-workflow") {
+		for _, w := range rc.Profile.FilesOf("github-workflow") {
 			if !bytes.Contains(out.Stderr, []byte("completed "+abs(rc.Root, []string{w})[0]+"\n")) {
 				out.unanalyzed(w, 0, "invalid workflow")
 			}
@@ -815,7 +811,7 @@ func (actionlintAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (actionlintAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"-format", "{{json .}}", "-no-color"}, abs(rc.Root, groupFiles(rc.Profile, "github-workflow"))...)
+	args := append([]string{"-format", "{{json .}}", "-no-color"}, abs(rc.Root, rc.Profile.FilesOf("github-workflow"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -871,7 +867,7 @@ func (hadolintAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (hadolintAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	args := append([]string{"--format", "json", "--no-fail"}, abs(rc.Root, groupFiles(rc.Profile, "dockerfile"))...)
+	args := append([]string{"--format", "json", "--no-fail"}, abs(rc.Root, rc.Profile.FilesOf("dockerfile"))...)
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
@@ -925,7 +921,7 @@ func (shellcheckAdapter) Applicable(p model.ProjectProfile) (bool, string) {
 }
 
 func (shellcheckAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
-	files := groupFiles(rc.Profile, "shell")
+	files := rc.Profile.FilesOf("shell")
 	var combined Output
 	var raws [][]byte
 	for start := 0; start < len(files); start += 200 {
@@ -1243,15 +1239,6 @@ func firstJSONObject(b []byte) []byte {
 		return b
 	}
 	return raw
-}
-
-func contains(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }
 
 func sortedKeys(m map[string]bool) []string {
