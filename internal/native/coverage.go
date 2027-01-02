@@ -296,7 +296,10 @@ func projectFiles(root string) (fileIndex, error) {
 	var files fileIndex
 	err := filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			if p == root {
+				return err
+			}
+			return nil
 		}
 		if e.IsDir() && p != root && slices.Contains(ignored, e.Name()) {
 			return filepath.SkipDir
