@@ -327,3 +327,15 @@ func TestTriagedHeuristicIsNotAnException(t *testing.T) {
 		t.Fatalf("a heuristic settled by review triage needs no condition: %s %v", g.Decision, g.Reasons)
 	}
 }
+
+func TestMandatoryAuditsAcceptIDsAndAnyCase(t *testing.T) {
+	cfg := config.Default()
+	cfg.Audits.Mandatory = []string{"RG-11", "Accessibility"}
+	eff, err := Resolve("standard", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !eff.IsMandatory("database") || !eff.IsMandatory("accessibility") {
+		t.Fatalf("an audit id or capitalized slug accepted by validation must be enforced: %v", eff.Mandatory)
+	}
+}

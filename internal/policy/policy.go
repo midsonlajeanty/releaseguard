@@ -116,6 +116,9 @@ func Resolve(name string, cfg *config.Config) (Effective, error) {
 	}
 	eff := Effective{Profile: p, leftOut: map[string]bool{}}
 	for _, m := range cfg.Audits.Mandatory {
+		if a, ok := catalog.MustLoad().Audit(m); ok {
+			m = a.Slug
+		}
 		if !slices.Contains(eff.Mandatory, m) && !slices.Contains(eff.Mandatory, all) {
 			eff.Mandatory = append(eff.Mandatory, m)
 		}
