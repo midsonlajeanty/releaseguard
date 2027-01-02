@@ -170,3 +170,19 @@ func TestWorkspaceMembersUseTheRootLockfile(t *testing.T) {
 		}
 	}
 }
+
+func TestRequirementsBesideAToolOnlyPyprojectAreKept(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{
+		"pyproject.toml":   "[tool.black]\nline-length = 100\n",
+		"requirements.txt": "flask\nrequests>=2\n",
+		"app.py":           "import flask\n",
+	})
+	p, err := Discover(root, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Components) != 1 || p.Components[0].Dependencies != 2 || !slices.Contains(p.Components[0].Frameworks, "Flask") {
+		t.Fatalf("a pyproject.toml without dependencies must not hide requirements.txt: %+v", p.Components)
+	}
+}
