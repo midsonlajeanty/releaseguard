@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="150" role="img" aria-label="ReleaseGuard READY WITH CONDITIONS">
+<rect width="468" height="150" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" fill="#24292f">
+<text x="16" y="24" font-weight="bold">ReleaseGuard</text>
+<rect x="16" y="34" width="163" height="22" rx="4" fill="#b58900"/><text x="24" y="49" fill="#fff" font-weight="bold">READY WITH CONDITIONS</text>
+<text x="16" y="80" font-size="20" font-weight="bold">91<tspan font-size="11" font-weight="normal">/100</tspan></text>
+<text x="96" y="80">security 86 · quality 79 · coverage 59%</text>
+<text x="16" y="106">open findings: critical 0 · high 0 · medium 4 · low 106 · info 1</text>
+<text x="16" y="134" fill="#57606a" font-size="10">standard policy · 921910a47e52 · 2027-01-02 · releaseguard 0.9.3</text>
+</g>
+</svg>
