@@ -24,7 +24,7 @@ Discovery, audit selection, real scanners, evidence, normalization, report and g
 | Git ignore rules trusted only for a committed root | done | `TestIgnoreRulesOfAParentRepositoryLeaveNothingOut` |
 | `--exclude` for one run, kept as a condition of the decision | done | `TestExcludeFlagIsAConditionOfTheDecision` |
 | Verified tool installation | done | `toolman_test.go`; manual install of actionlint, Hadolint, ShellCheck with checksum verification |
-| Binaries behind a mise shim run at the version ReleaseGuard resolved, a shim with no version reported | done | `shim_test.go` |
+| Binaries behind a mise shim run at the version ReleaseGuard resolved, with their own helpers first on `PATH`; a shim with no global version falls back to the next binary on `PATH` | done | `shim_test.go` |
 | Policy engine and gate | done | `policy_test.go` |
 | Evidence store with redaction and hashes | done | engine tests, redact tests |
 | Normalization and deduplication with preserved occurrences | done | `engine_test.go` |

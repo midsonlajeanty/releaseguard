@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -187,7 +188,11 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 	if miseShim(p) {
 		real, err := unshim(ctx, def.Binary)
 		if err != nil {
-			return Resolution{Path: p, Problem: err.Error()}
+			next, ok := pastShims(def.Binary)
+			if !ok {
+				return Resolution{Path: p, Problem: err.Error()}
+			}
+			real = next
 		}
 		p = real
 	}
@@ -203,11 +208,14 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 		}
 	}
 	if len(def.VersionArgs) > 0 {
-		out, err := execx.Run(ctx, execx.Command{Path: p, Args: def.VersionArgs, Timeout: 30 * time.Second, MaxOutput: 1 << 16})
+		out, err := execx.Run(ctx, execx.Command{Path: p, Args: def.VersionArgs, Env: withOwnDir(p, nil), Timeout: 30 * time.Second, MaxOutput: 1 << 16})
 		text := string(out.Stdout) + string(out.Stderr)
 		// mise prints installable versions in this error, which would read as the tool's version.
 		if strings.Contains(text, "No version is set for shim") {
 			return Resolution{Path: p, Problem: "mise shim with no version selected: run mise use -g " + def.Binary + "@<version>"}
+		}
+		if strings.Contains(text, "mise ERROR") {
+			return Resolution{Path: p, Problem: def.Binary + " --version failed through a mise shim: " + firstLine(text[strings.Index(text, "mise ERROR"):])}
 		}
 		if err == nil && !out.TimedOut {
 			res.Version = parseVersion(text)
@@ -223,13 +231,56 @@ func miseShim(p string) bool {
 	return filepath.Base(filepath.Dir(p)) == "shims" && strings.Contains(filepath.ToSlash(p), "/mise/")
 }
 
-// A shim picks the version from the mise config of its working directory, so it is resolved from a neutral one: the audited repository must not choose the scanner.
+func pastShims(binary string) (string, bool) {
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
+		p := filepath.Join(d, binary)
+		if !filepath.IsAbs(p) || miseShim(p) {
+			continue
+		}
+		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() && fi.Mode()&0o111 != 0 { //nolint:gosec // directory from the user's own PATH
+			return p, true
+		}
+	}
+	return "", false
+}
+
+// A tool calls its own helpers through PATH. With the mise shims first it gets a shim, and mise fails when the helper was not installed through it.
+func withOwnDir(binary string, env map[string]string) map[string]string {
+	if _, set := env["PATH"]; set {
+		return env
+	}
+	var dirs []string
+	if strings.Contains(filepath.ToSlash(binary), "/mise/installs/") {
+		dirs = append(dirs, filepath.Dir(binary))
+	}
+	if target, err := filepath.EvalSymlinks(binary); err == nil && filepath.Dir(target) != filepath.Dir(binary) {
+		dirs = append(dirs, filepath.Dir(target))
+	}
+	if len(dirs) == 0 {
+		return env
+	}
+	out := make(map[string]string, len(env)+1)
+	for k, v := range env {
+		out[k] = v
+	}
+	out["PATH"] = strings.Join(append(dirs, os.Getenv("PATH")), string(os.PathListSeparator))
+	return out
+}
+
+// A shim picks the version from the mise config of its working directory and its parents. The home directory belongs to the user alone, unlike a project or the shared temp directory.
 func unshim(ctx context.Context, binary string) (string, error) {
 	mise, ok := execx.LookPath("mise")
 	if !ok {
 		return "", fmt.Errorf("%s is a mise shim but mise is not on PATH", binary)
 	}
-	out, err := execx.Run(ctx, execx.Command{Path: mise, Args: []string{"which", binary}, Dir: os.TempDir(), Timeout: 30 * time.Second, MaxOutput: 1 << 16})
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("%s is a mise shim and the home directory is unknown: %w", binary, err)
+	}
+	out, err := execx.Run(ctx, execx.Command{Path: mise, Args: []string{"which", binary}, Dir: home, Timeout: 30 * time.Second, MaxOutput: 1 << 16})
 	real := strings.TrimSpace(string(out.Stdout))
 	if err != nil || out.ExitCode != 0 || !filepath.IsAbs(real) {
 		return "", fmt.Errorf("mise shim with no global version: run mise use -g %s@<version>", binary)
@@ -244,7 +295,7 @@ func parseVersion(s string) string {
 }
 
 func run(ctx context.Context, rc RunContext, dir string, env map[string]string, args ...string) (Output, error) {
-	cmd := execx.Command{Path: rc.Binary, Args: args, Dir: dir, Env: env, Timeout: rc.Timeout, Interrupt: rc.interrupt}
+	cmd := execx.Command{Path: rc.Binary, Args: args, Dir: dir, Env: withOwnDir(rc.Binary, env), Timeout: rc.Timeout, Interrupt: rc.interrupt}
 	res, err := execx.Run(ctx, cmd)
 	out := Output{Command: append([]string{filepath.Base(rc.Binary)}, args...), ExitCode: res.ExitCode, Raw: res.Stdout, Stderr: res.Stderr}
 	if err != nil {
