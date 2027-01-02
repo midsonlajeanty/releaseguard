@@ -171,3 +171,11 @@ func TestResolveRejectsAVersionPrintedByAMiseError(t *testing.T) {
 		t.Fatalf("a mise error must not be read as the tool's version: %+v", res)
 	}
 }
+
+func TestExplicitPathIsKeptForAToolInstalledByMise(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "mise", "installs", "vale", "3.0.0", "bin", "vale")
+	env := withOwnDir(binary, map[string]string{"PATH": "/no-programs"})
+	if env["PATH"] != "/no-programs" {
+		t.Fatalf("a PATH set by the adapter must be kept, it stops the tool from running programs: %q", env["PATH"])
+	}
+}
