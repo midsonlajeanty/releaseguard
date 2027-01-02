@@ -308,6 +308,8 @@ func run(ctx context.Context, rc RunContext, dir string, env map[string]string, 
 		out.Status, out.Reason = model.ExecCanceled, "canceled"
 	case res.Truncated:
 		out.Status, out.Reason = model.ExecFailed, "output exceeded the size limit"
+	case res.ExitCode < 0:
+		out.Status, out.Reason = model.ExecFailed, "killed by a signal"
 	default:
 		out.Status = model.ExecOK
 	}
