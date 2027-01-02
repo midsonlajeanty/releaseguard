@@ -649,8 +649,16 @@ func (trivyAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	if rc.Offline() {
 		args = append(args, "--skip-check-update")
 	}
+	for _, name := range []string{".trivyignore.yaml", ".trivyignore"} {
+		ignore := filepath.Join(rc.Root, name)
+		if fi, err := os.Lstat(ignore); err == nil && fi.Mode().IsRegular() {
+			args = append(args, "--ignorefile", ignore)
+			break
+		}
+	}
 	args = append(args, rc.Root)
-	out, err := run(ctx, rc, rc.Root, nil, args...)
+	// Trivy reads trivy.yaml from its working directory, and that file can skip files without being listed as a suppression.
+	out, err := run(ctx, rc, rc.TempDir, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
 	}
