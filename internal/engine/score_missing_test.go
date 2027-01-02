@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/midsonlajeanty/releaseguard/internal/catalog"
@@ -17,5 +20,25 @@ func TestAFindingDoesNotMakeAMissingControlExecuted(t *testing.T) {
 		if got.State != state {
 			t.Fatalf("a finding must not turn a %s control into %s: a missing tool or review would stop counting as missing evidence", state, got.State)
 		}
+	}
+}
+
+func TestABrokenReviewsFileStopsTheAuditBeforeAnyTool(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, StateDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(reviewsPath(root), []byte(`{"reviews":5}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := BuildPlan(context.Background(), Options{Root: root, Permissions: model.Permissions{Network: model.NetworkOff}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Execute(context.Background(), p); err == nil {
+		t.Fatal("a reviews.json that does not parse must stop the audit")
+	}
+	if _, err := os.Stat(filepath.Join(root, StateDir, "runs")); !os.IsNotExist(err) {
+		t.Fatalf("the audit must stop before it creates a run or starts a tool: %v", err)
 	}
 }

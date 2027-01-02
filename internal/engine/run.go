@@ -38,6 +38,16 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 	started := time.Now().UTC()
 	runID := started.Format("20060102T150405Z") + "-" + randomHex(3)
 	store := Store{Root: p.Root}
+	reviews, err := LoadReviews(p.Root)
+	if err != nil {
+		return nil, err
+	}
+	ignoredReviews := reviews.trusted(ctx, p.Root, p.Revision)
+	attest := map[string]attestation{}
+	reviewed, err := reviews.apply(p, attest)
+	if err != nil {
+		return nil, err
+	}
 	runDir, err := store.CreateRun(runID)
 	if err != nil {
 		return nil, err
@@ -61,6 +71,7 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 		}
 		p.baseline = baselineFiles(store, base)
 	}
+	run.IgnoredReviews = ignoredReviews
 	results := p.runTools(ctx, tmp, runDir, run)
 	if ctx.Err() != nil {
 		run.Partial = true
@@ -73,16 +84,6 @@ func Execute(ctx context.Context, p *Plan) (*model.AuditRun, error) {
 		run.Evidence = append(run.Evidence, r.attached...)
 	}
 	findings := normalize(p, results)
-	reviews, err := LoadReviews(p.Root)
-	if err != nil {
-		return nil, err
-	}
-	run.IgnoredReviews = reviews.trusted(ctx, p.Root, p.Revision)
-	attest := map[string]attestation{}
-	reviewed, err := reviews.apply(p, attest)
-	if err != nil {
-		return nil, err
-	}
 	findings = append(findings, reviewed...)
 	findings = dedupe(findings)
 	reviews.applyTriage(p.Revision, findings)
