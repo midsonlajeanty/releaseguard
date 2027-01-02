@@ -214,6 +214,9 @@ func Resolve(ctx context.Context, def Definition, managedDirs ...string) Resolut
 		if strings.Contains(text, "No version is set for shim") {
 			return Resolution{Path: p, Problem: "mise shim with no version selected: run mise use -g " + def.Binary + "@<version>"}
 		}
+		if strings.Contains(text, "mise ERROR") {
+			return Resolution{Path: p, Problem: def.Binary + " --version failed through a mise shim: " + firstLine(text[strings.Index(text, "mise ERROR"):])}
+		}
 		if err == nil && !out.TimedOut {
 			res.Version = parseVersion(text)
 		}
@@ -244,14 +247,20 @@ func pastShims(binary string) (string, bool) {
 	return "", false
 }
 
-// A binary run without its shim would find the shims first on PATH, and mise fails when a tool calls one of its own helpers through them.
+// A tool calls its own helpers through PATH. With the mise shims first it gets a shim, and mise fails when the helper was not installed through it.
 func withOwnDir(binary string, env map[string]string) map[string]string {
-	if _, set := env["PATH"]; set || !strings.Contains(filepath.ToSlash(binary), "/mise/installs/") {
+	if _, set := env["PATH"]; set {
 		return env
 	}
-	dirs := []string{filepath.Dir(binary)}
-	if target, err := filepath.EvalSymlinks(binary); err == nil && filepath.Dir(target) != dirs[0] {
+	var dirs []string
+	if strings.Contains(filepath.ToSlash(binary), "/mise/installs/") {
+		dirs = append(dirs, filepath.Dir(binary))
+	}
+	if target, err := filepath.EvalSymlinks(binary); err == nil && filepath.Dir(target) != filepath.Dir(binary) {
 		dirs = append(dirs, filepath.Dir(target))
+	}
+	if len(dirs) == 0 {
+		return env
 	}
 	out := make(map[string]string, len(env)+1)
 	for k, v := range env {

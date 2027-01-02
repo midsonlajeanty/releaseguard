@@ -119,3 +119,55 @@ func TestUnshimmedToolFindsItsOwnHelpersBeforeTheShims(t *testing.T) {
 		t.Fatalf("an unshimmed tool must find the helpers installed next to it, not the mise shims: %+v %v", out, err)
 	}
 }
+
+func TestLinkedToolFindsTheHelpersNextToItsTarget(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script shim")
+	}
+	dir := t.TempDir()
+	shims := filepath.Join(dir, "mise", "shims")
+	venv := filepath.Join(dir, "venv", "bin")
+	local := filepath.Join(dir, "local", "bin")
+	for _, d := range []string{shims, venv, local} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := func(p, body string) {
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(shims, "fakehelper"), "echo 'mise ERROR fakehelper is not a valid shim'\necho 'Version: 2026.11.14'\nexit 1\n")
+	write(filepath.Join(venv, "fakehelper"), "echo 'fakescan 1.190.0'\n")
+	write(filepath.Join(venv, "fakescan"), "exec fakehelper \"$@\"\n")
+	link := filepath.Join(local, "fakescan")
+	if err := os.Symlink(filepath.Join(venv, "fakescan"), link); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shims+string(os.PathListSeparator)+local+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	res := Resolve(context.Background(), Definition{ID: "fakescan", Binary: "fakescan", VersionArgs: []string{"--version"}})
+	if !res.Found || res.Version != "1.190.0" {
+		t.Fatalf("a linked tool must probe its version with the helpers next to its target: %+v", res)
+	}
+	out, err := run(context.Background(), RunContext{Binary: link, Timeout: 10 * time.Second}, dir, nil)
+	if err != nil || out.ExitCode != 0 || !strings.Contains(string(out.Raw), "1.190.0") {
+		t.Fatalf("a linked tool must run with the helpers next to its target: %+v %v", out, err)
+	}
+}
+
+func TestResolveRejectsAVersionPrintedByAMiseError(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script shim")
+	}
+	dir := t.TempDir()
+	body := "#!/bin/sh\necho 'mise ERROR osemgrep is not a valid shim'\necho 'Version: 2026.11.14'\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(dir, "fakescan"), []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	res := Resolve(context.Background(), Definition{ID: "fakescan", Binary: "fakescan", VersionArgs: []string{"--version"}}, dir)
+	if res.Found || res.Version != "" || !strings.Contains(res.Problem, "mise") {
+		t.Fatalf("a mise error must not be read as the tool's version: %+v", res)
+	}
+}
