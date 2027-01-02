@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -64,7 +65,7 @@ func LoadUser() (*UserSettings, error) {
 			return nil, fmt.Errorf("%s: active_targets[%d] needs host and justification", p, i)
 		}
 		if t.Expires != "" {
-			exp, err := time.Parse("2006-01-02", t.Expires)
+			exp, err := time.ParseInLocation("2006-01-02", t.Expires, time.Local)
 			if err != nil {
 				return nil, fmt.Errorf("%s: active_targets[%d].expires must be YYYY-MM-DD", p, i)
 			}
@@ -78,7 +79,7 @@ func LoadUser() (*UserSettings, error) {
 
 func (s *UserSettings) TargetAuthorized(host string) bool {
 	for _, t := range s.ActiveTargets {
-		if t.Host != "" && t.Host == host {
+		if t.Host != "" && strings.EqualFold(t.Host, host) {
 			return true
 		}
 	}
