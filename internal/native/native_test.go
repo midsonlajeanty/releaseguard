@@ -166,6 +166,17 @@ func TestDocsAndTests(t *testing.T) {
 	}
 }
 
+func TestDocsAcceptCommonFileNames(t *testing.T) {
+	readme := "= Project\n\n== Install\n\n" + strings.Repeat("Run the installer and read the guide. ", 12)
+	root, prof := project(t, map[string]string{"main.go": "package main\nfunc main() {}\n", "README.adoc": readme, "LICENSE-MIT": "MIT\n", "LICENSE-APACHE": "Apache\n", "CHANGELOG.rst": "1.0\n"})
+	got := runAll(t, root, prof)
+	for _, rule := range []string{"rg.docs.missing-readme", "rg.docs.missing-license", "rg.docs.missing-changelog"} {
+		if len(got[rule]) != 0 {
+			t.Errorf("%s raised although the file exists under a common name", rule)
+		}
+	}
+}
+
 func TestReadTextRefusesSymlinksAndBinaries(t *testing.T) {
 	root := t.TempDir()
 	secret := filepath.Join(t.TempDir(), "secret")

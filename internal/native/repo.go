@@ -342,7 +342,7 @@ func (docs) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) 
 			ControlID: control, Recommendation: rec, Fingerprint: rule,
 		})
 	}
-	readme, ok := exists(rc.Root, "README.md", "README.rst", "README.txt", "README", "readme.md", "Readme.md")
+	readme, ok := rootFile(rc.Root, "readme")
 	if !ok {
 		missing("rg.docs.missing-readme", "No README at the repository root", "RG-20.C1", model.SeverityHigh, "Add a README covering purpose, installation, configuration, usage and support.")
 	} else {
@@ -362,13 +362,13 @@ func (docs) Run(ctx context.Context, rc tools.RunContext) (tools.Output, error) 
 		}
 	}
 	private := rc.Profile.Has(model.TraitPrivate)
-	if _, ok := exists(rc.Root, "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "LICENCE"); !ok && !private {
+	if _, ok := rootFile(rc.Root, "license", "licence", "copying"); !ok && !private {
 		missing("rg.docs.missing-license", "No license file", "RG-19.C1", model.SeverityMedium, "Declare a license (SPDX identifier) in a LICENSE file, or state that the code is proprietary.")
 	}
 	if _, ok := exists(rc.Root, "SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"); !ok && !private {
 		missing("rg.docs.missing-security-policy", "No security policy (SECURITY.md)", "RG-20.C1", model.SeverityLow, "Add SECURITY.md with a private vulnerability reporting channel.")
 	}
-	if _, ok := exists(rc.Root, "CHANGELOG.md", "CHANGELOG", "CHANGES.md", "HISTORY.md"); !ok {
+	if _, ok := rootFile(rc.Root, "changelog", "changes", "history"); !ok {
 		missing("rg.docs.missing-changelog", "No changelog", "RG-20.C1", model.SeverityLow, "Maintain CHANGELOG.md, ideally generated from conventional commits.")
 	}
 	if rc.Profile.Has("api") && len(rc.Profile.FilesOf("openapi")) == 0 && !hasAPI(rc.Profile, "graphql") && !hasAPI(rc.Profile, "grpc") {
