@@ -399,8 +399,8 @@ func dedupe(in []model.Finding) []model.Finding {
 			merged.EvidenceIDs = appendUnique(merged.EvidenceIDs, f.EvidenceIDs...)
 			merged.References = dedupeRefs(append(merged.References, f.References...))
 			tools[f.Tool] = true
-			if f.Kind == model.KindDetected && merged.Kind == model.KindHeuristic {
-				merged.Kind, merged.Status = model.KindDetected, model.StatusOpen
+			if f.Kind != model.KindHeuristic && merged.Kind == model.KindHeuristic {
+				merged.Kind, merged.Status = f.Kind, model.StatusOpen
 			}
 			merged.RelatedControls = appendUnique(merged.RelatedControls, f.RelatedControls...)
 			if f.ControlID != merged.ControlID {
