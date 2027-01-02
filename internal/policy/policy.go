@@ -334,6 +334,11 @@ func Evaluate(run *model.AuditRun, eff Effective, now time.Time) model.GateResul
 			if au.Selected || au.State == model.StateNotApplicable {
 				continue
 			}
+			if audit, ok := catalog.MustLoad().Audit(au.Slug); ok {
+				if applies, _ := catalog.Applies(audit.AppliesWhen, run.Project); !applies {
+					continue
+				}
+			}
 			if eff.IsMandatory(au.Slug) && !eff.leftOut[au.Slug] {
 				mandatory = append(mandatory, au.Slug)
 			} else {
