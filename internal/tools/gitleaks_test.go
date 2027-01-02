@@ -57,3 +57,23 @@ func TestGitleaksHistoryWithErrorsIsNotClean(t *testing.T) {
 		t.Fatalf("a history scan that logged errors must not count as clean: %+v %v", out, err)
 	}
 }
+
+func TestGitleaksFindingsInTheWorkingTreeAreFingerprintedByTheirLine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script tool")
+	}
+	dir, root := t.TempDir(), t.TempDir()
+	report := `[{"RuleID":"generic-api-key","File":"` + filepath.Join(root, "settings.py") + `","StartLine":3,"Commit":""}]`
+	bin := filepath.Join(dir, "gitleaks")
+	script := "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = --report-path ] && echo '" + report + "' > \"$2\"; shift; done\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := (gitleaksAdapter{}).Run(context.Background(), RunContext{Root: root, Binary: bin, TempDir: t.TempDir(), Timeout: 10 * time.Second})
+	if err != nil || len(out.Findings) != 1 {
+		t.Fatalf("%+v %v", out, err)
+	}
+	if fp := out.Findings[0].Fingerprint; fp != "" {
+		t.Fatalf("a fingerprint of file and rule only moves an exception to another secret of the same file: %q", fp)
+	}
+}

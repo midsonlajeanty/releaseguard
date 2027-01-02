@@ -413,13 +413,17 @@ func (gitleaksAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 		if strings.HasPrefix(l.RuleID, "generic") {
 			conf = model.ConfidenceMedium
 		}
+		fingerprint := ""
+		if l.Commit != "" {
+			fingerprint = l.Commit + ":" + rel + ":" + l.RuleID + ":" + strconv.Itoa(l.StartLine)
+		}
 		out.Findings = append(out.Findings, RawFinding{
 			RuleID: "gitleaks." + l.RuleID, Title: "Secret detected: " + l.RuleID, Description: l.Description,
 			Severity: model.SeverityHigh, Confidence: conf, Kind: model.KindDetected,
 			Path: rel, Line: l.StartLine, EndLine: l.EndLine, Column: l.StartColumn,
 			CWE: []string{"CWE-798"}, References: cweRefs([]string{"CWE-798"}),
 			Recommendation: "Remove the secret from the repository, rotate it, and load it from a secret manager or environment.",
-			ControlID:      "RG-05.C1", Fingerprint: l.Commit + ":" + rel + ":" + l.RuleID,
+			ControlID:      "RG-05.C1", Fingerprint: fingerprint,
 		})
 	}
 	return out, nil
