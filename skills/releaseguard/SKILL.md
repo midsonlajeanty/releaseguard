@@ -45,7 +45,7 @@ and recorded reviews, then evaluates a policy gate.
    - `--allow-exec` runs project code: the test suite, PHPStan, Clippy,
      cargo-deny, Knip, ESLint, Stylelint, Import Linter, Deptrac, Psalm,
      PHP_CodeSniffer, Playwright, Django checks, the project's mypy, tsc,
-     .NET builds, Laravel caches.
+     .NET builds, Laravel caches, the Gitleaks history scan.
    - `--mutation-tests` runs the tests again for each small change to a copy
      of the code (cargo-mutants, Stryker, PIT, mutmut), up to 30 minutes per
      tool.

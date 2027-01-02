@@ -370,13 +370,21 @@ func (gitleaksAdapter) Applicable(model.ProjectProfile) (bool, string) { return 
 func (gitleaksAdapter) Run(ctx context.Context, rc RunContext) (Output, error) {
 	report := filepath.Join(rc.TempDir, "gitleaks.json")
 	mode := []string{"dir", rc.Root}
-	if rc.Options.GitleaksHistory {
+	// git log runs the diff drivers of the audited repository's own .git config, so history needs the consent given for project code.
+	history := rc.Options.GitleaksHistory && rc.Permissions.ExecProject
+	if history {
 		mode = []string{"git", rc.Root}
 	}
 	args := append(mode, "--report-format", "json", "--report-path", report, "--redact", "--no-banner", "--exit-code", "0", "--log-level", "error")
 	out, err := run(ctx, rc, rc.Root, nil, args...)
 	if err != nil || out.Status != model.ExecOK {
 		return out, err
+	}
+	if history && len(out.Stderr) > 0 {
+		return failed(out, "the history scan logged errors: "+firstLine(string(out.Stderr)))
+	}
+	if rc.Options.GitleaksHistory && !history {
+		out.Reason = "tools.gitleaks.history is ignored without --allow-exec: the working tree was scanned"
 	}
 	raw, err := os.ReadFile(report)
 	if err != nil {
