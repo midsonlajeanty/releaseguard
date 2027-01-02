@@ -120,14 +120,18 @@ func truncate(s string, n int) string {
 	return s[:n-3] + "..."
 }
 
-func cell(s string) string {
+var inlineHTML = strings.NewReplacer("<", "&lt;", ">", "&gt;")
+
+func cell(s string) string { return tableSafe(inlineHTML.Replace(s)) }
+
+func tableSafe(s string) string {
 	s = strings.ReplaceAll(s, "|", "\\|")
 	s = strings.ReplaceAll(s, "\r", "")
 	return strings.ReplaceAll(s, "\n", "<br>")
 }
 
 // code renders repository text, such as file names, as an inline code span that cannot break a table or the span.
-func code(s string) string { return "`" + cell(strings.ReplaceAll(s, "`", "'")) + "`" }
+func code(s string) string { return "`" + tableSafe(strings.ReplaceAll(s, "`", "'")) + "`" }
 
 func short(hash string) string { return hash[:min(16, len(hash))] }
 

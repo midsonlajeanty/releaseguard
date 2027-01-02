@@ -153,6 +153,8 @@ func criteria(f model.Finding, n int) []string {
 	return out
 }
 
+var inlineHTML = strings.NewReplacer("<", "&lt;", ">", "&gt;")
+
 func Markdown(w io.Writer, p Plan) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Remediation plan\n\nRun `%s`, revision `%s`, current decision **%s**.\n\n", p.RunID, p.Revision, strings.ReplaceAll(p.Decision, "_", " "))
@@ -163,9 +165,9 @@ func Markdown(w io.Writer, p Plan) error {
 		b.WriteString("\nNo open finding above info severity.\n")
 	}
 	for _, t := range p.Tasks {
-		fmt.Fprintf(&b, "\n## %s [%s] %s\n\n- Kind: %s\n- Audit: %s, rule `%s`\n", t.ID, t.Severity, t.Title, t.Kind, t.AuditID, t.RuleID)
+		fmt.Fprintf(&b, "\n## %s [%s] %s\n\n- Kind: %s\n- Audit: %s, rule `%s`\n", t.ID, t.Severity, inlineHTML.Replace(t.Title), t.Kind, t.AuditID, t.RuleID)
 		if t.Recommendation != "" {
-			fmt.Fprintf(&b, "- Recommendation: %s\n", t.Recommendation)
+			fmt.Fprintf(&b, "- Recommendation: %s\n", inlineHTML.Replace(t.Recommendation))
 		}
 		b.WriteString("- Locations:\n")
 		for i, f := range t.Findings {
@@ -173,7 +175,7 @@ func Markdown(w io.Writer, p Plan) error {
 				fmt.Fprintf(&b, "  - ... %d more\n", len(t.Findings)-25)
 				break
 			}
-			fmt.Fprintf(&b, "  - `%s` (%s)\n", f.Location, f.ID)
+			fmt.Fprintf(&b, "  - `%s` (%s)\n", strings.ReplaceAll(f.Location, "`", "'"), f.ID)
 		}
 		b.WriteString("- Acceptance criteria:\n")
 		for _, c := range t.AcceptanceCriteria {

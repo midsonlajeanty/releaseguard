@@ -54,3 +54,14 @@ func TestSARIFKeepsFalsePositivesAsSuppressed(t *testing.T) {
 		t.Fatalf("a false positive must stay in SARIF with a suppression: %+v", res)
 	}
 }
+
+func TestMarkdownDoesNotPassRepositoryHTML(t *testing.T) {
+	run := &model.AuditRun{Findings: []model.Finding{{ID: "RGF-1", Title: "image '<img src=x.example/p.png>'", Description: "<a href=x>", Severity: model.SeverityMedium, Status: model.StatusOpen, Kind: model.KindDetected}}}
+	var b strings.Builder
+	if err := Markdown(&b, run); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(b.String(), "<img") || strings.Contains(b.String(), "<a href") {
+		t.Fatalf("repository text must not reach the step summary as HTML:\n%s", b.String())
+	}
+}
